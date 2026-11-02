@@ -59,6 +59,7 @@ public partial class App : Application
                 services.AddSingleton<IFreightAuditReader, FreightAuditReader>();
                 services.AddSingleton<ICalculatorEntryWriter, CalculatorEntryWriter>();
                 services.AddSingleton<IDailyImpactPrintService, DailyImpactPrintService>();
+                services.AddSingleton<IFreightImpactService, FreightImpactService>();
                 services.AddSingleton<IPsoScraper, PsoScraper>();
                 services.AddSingleton<IPsoRateWriter, PsoRateWriter>();
                 services.AddHostedService<PsoSyncService>();
@@ -73,6 +74,8 @@ public partial class App : Application
                 services.AddSingleton<RevisionReviewViewModel>();
                 services.AddSingleton<RevisionReviewPage>();
                 services.AddSingleton<DailyImpactExcelViewModel>();
+                services.AddSingleton<FreightImpactViewModel>();
+                services.AddSingleton<FreightImpactPage>();
                 services.AddSingleton<DailyImpactSheetPage>();
                 services.AddSingleton<FreightHistoryViewModel>();
                 services.AddSingleton<FreightHistoryPage>();
@@ -88,6 +91,7 @@ public partial class App : Application
                     "Fuel / Diesel" => sp.GetRequiredService<HsdHistoryPage>(),
                     "Freight Recommendation" => sp.GetRequiredService<RevisionReviewPage>(),
                     "Daily Impact" => sp.GetRequiredService<DailyImpactSheetPage>(),
+                    "Freight Impact" => sp.GetRequiredService<FreightImpactPage>(),
                     "Reports" => sp.GetRequiredService<DailyImpactPage>(), // approved report template (4-part docs) — Reports ke under
                     _ => new PlaceholderPage(name),
                 });
