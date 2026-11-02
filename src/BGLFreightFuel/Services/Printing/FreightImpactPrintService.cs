@@ -478,12 +478,25 @@ public class FreightImpactPrintService : IFreightImpactPrintService
                 rows.Rows.Add(r);
             }
 
-            // Total row
+            // Total row — HSD cell me tonnage-weighted average diesel rate
+            // (Weighted = Σ(HSD × MT) / Σ(MT) — bhaari dinon ka rate zyada ginta hai)
+            double hsdWeightedSum = 0, hsdTonsSum = 0;
+            foreach (var kvp in byDay)
+            {
+                if (kvp.Value.Hsd is double h && kvp.Value.Tons > 0)
+                {
+                    hsdWeightedSum += h * kvp.Value.Tons;
+                    hsdTonsSum += kvp.Value.Tons;
+                }
+            }
+
+            var weightedHsd = hsdTonsSum > 0 ? hsdWeightedSum / hsdTonsSum : (double?)null;
+
             var total = new TableRow();
             total.Cells.Add(Cell("TOTAL", 11.5, TextAlignment.Left, bold: true, bg: TotalBackground, padV: 4));
             total.Cells.Add(Cell(_report.Trips.ToString(Inv), 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
             total.Cells.Add(Cell(N0(_report.Tons), 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
-            total.Cells.Add(Cell(string.Empty, 11, TextAlignment.Right, bg: TotalBackground, padV: 4));
+            total.Cells.Add(Cell(weightedHsd is double wh ? wh.ToString("N2", Inv) : string.Empty, 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
             AddTotal(total, _report.MarketActual, _report.MarketExpected, _report.MarketDifference);
             AddTotal(total, _report.RetailActual, _report.RetailExpected, _report.RetailDifference);
             AddTotal(total, _report.ActualAmount, _report.ExpectedAmount, _report.Difference);
