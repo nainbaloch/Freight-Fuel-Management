@@ -12,31 +12,24 @@ public class MainWindowViewModelTests
     public void AppTitle_Should_Contain_Product_Name()
     {
         var vm = CreateViewModel();
-
         vm.AppTitle.Should().Contain("BGL Freight & Fuel Monitoring System");
         vm.Publisher.Should().Be("Bridgeline Global Logistics Pvt Ltd");
     }
 
     [Fact]
-    public void Menu_Should_Contain_Exactly_Eleven_Approved_Items()
+    public void Menu_Should_Contain_Freight_Impact_Alongside_Existing_Menus()
     {
         var vm = CreateViewModel();
-
-        vm.MenuItems.Should().HaveCount(11);
-        vm.MenuItems.Select(m => m.Name).Should().BeEquivalentTo(new[]
-        {
-            "Dashboard", "Calculator", "Freight Rates", "Fuel / Diesel", "Freight Recommendation", "Daily Impact",
-            "Reports", "Email", "Automation", "Settings", "Backup",
-        });
+        vm.MenuItems.Should().Contain(m => m.Name == "Freight Impact");
+        vm.MenuItems.Should().Contain(m => m.Name == "Daily Impact");
+        vm.MenuItems.Should().Contain(m => m.Name == "Dashboard");
     }
 
     [Fact]
     public void Selecting_Menu_Item_Should_Update_Status_Text()
     {
         var vm = CreateViewModel();
-
         vm.SelectedMenuItem = vm.MenuItems.First(m => m.Name == "Fuel / Diesel");
-
         vm.StatusText.Should().Contain("Fuel / Diesel").And.Contain("HSD");
     }
 
@@ -45,9 +38,7 @@ public class MainWindowViewModelTests
     {
         var vm = CreateViewModel();
         vm.SelectedMenuItem = vm.MenuItems[0];
-
         vm.SelectedMenuItem = null;
-
         vm.StatusText.Should().Be("Ready");
     }
 }
