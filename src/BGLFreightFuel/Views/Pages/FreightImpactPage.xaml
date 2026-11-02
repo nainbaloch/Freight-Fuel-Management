@@ -1,0 +1,113 @@
+<UserControl x:Class="BGLFreightFuel.Views.Pages.FreightImpactPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:BGLFreightFuel.ViewModels"
+             xmlns:controls="clr-namespace:BGLFreightFuel.Views.Controls">
+
+    <Grid Margin="16,12,16,12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="330" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== Left: import + checks + settings + print ===== -->
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Padding="0,0,12,0">
+            <StackPanel>
+                <TextBlock Text="Freight Impact" Style="{StaticResource WtPageTitle}" />
+                <TextBlock Style="{StaticResource WtPageSub}" TextWrapping="Wrap"
+                           Text="Excel import karein — PDF jaisa daywise report banta hai, wahi print hota hai." />
+
+                <!-- 1. Import -->
+                <Border Style="{StaticResource WtCard}" Margin="0,14,0,12">
+                    <StackPanel>
+                        <TextBlock Text="1. EXCEL IMPORT" Style="{StaticResource WtCardTitle}" />
+                        <Button Content="&#x1F4E5;  Import Excel..." Command="{Binding ImportCommand}"
+                                Style="{StaticResource WtBtnPrimary}" />
+                        <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   FontSize="11.5" Foreground="{StaticResource WtMuted}" />
+                        <TextBlock Text="Columns: Truck #, Qty, TLA DateTime, Freight. Excel file ko program sirf padhta hai, badalta nahi."
+                                   TextWrapping="Wrap" Margin="0,6,0,0" FontSize="10.5"
+                                   Foreground="{StaticResource WtFaint}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. Data checks -->
+                <Border Style="{StaticResource WtCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="2. DATA CHECKS" Style="{StaticResource WtCardTitle}" />
+                        <ItemsControl ItemsSource="{Binding ImportNotes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="11.5"
+                                               Foreground="{StaticResource WtInk}" Margin="0,0,0,5" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Report settings -->
+                <Border Style="{StaticResource WtCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="3. REPORT" Style="{StaticResource WtCardTitle}" />
+
+                        <TextBlock Text="Mahina" Style="{StaticResource WtFormLabel}" />
+                        <ComboBox ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth}"
+                                  DisplayMemberPath="Label" Style="{StaticResource WtCombo}"
+                                  IsEnabled="{Binding HasReport}" Margin="0,3,0,10" />
+
+                        <CheckBox Content="Market / Retail alag alag dikhao" IsChecked="{Binding ShowSplit}"
+                                  IsEnabled="{Binding SplitAvailable}" FontSize="12.5" Margin="0,0,0,10" />
+
+                        <TextBlock Text="Kagaz" Style="{StaticResource WtFormLabel}" />
+                        <ComboBox ItemsSource="{x:Static vm:FreightImpactViewModel.PageSizeChoices}"
+                                  SelectedItem="{Binding SelectedPageSize}" Style="{StaticResource WtCombo}"
+                                  Margin="0,3,0,10" />
+
+                        <TextBlock Text="Preview zoom" Style="{StaticResource WtFormLabel}" />
+                        <Slider Minimum="30" Maximum="120" Value="{Binding ZoomPercent}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Print -->
+                <Border Style="{StaticResource WtCard}" Margin="0,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="4. PRINT" Style="{StaticResource WtCardTitle}" />
+                        <Button Content="&#x1F5A8;  Print" Command="{Binding PrintCommand}"
+                                IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtnPrimary}" />
+                        <Button Content="&#x1F4C4;  Save as PDF" Command="{Binding SavePdfCommand}"
+                                IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtn}" Margin="0,8,0,0" />
+                        <TextBlock Text="Save as PDF: Windows ki Save As window me file ka naam aur jagah chunein."
+                                   TextWrapping="Wrap" Margin="0,8,0,0" FontSize="10.5"
+                                   Foreground="{StaticResource WtFaint}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Right: live preview (same document jo print hota hai) ===== -->
+        <DockPanel Grid.Column="1">
+            <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" TextWrapping="Wrap"
+                       FontSize="11.5" Foreground="{StaticResource WtMuted}" Margin="2,8,0,0" />
+
+            <Border Style="{StaticResource WtCard}" Padding="0" Margin="0" ClipToBounds="True">
+                <Grid>
+                    <FlowDocumentScrollViewer x:Name="Viewer"
+                                              Zoom="{Binding ZoomPercent, Mode=TwoWay}"
+                                              MinZoom="20" MaxZoom="200"
+                                              IsToolBarVisible="False"
+                                              HorizontalScrollBarVisibility="Auto"
+                                              VerticalScrollBarVisibility="Auto"
+                                              Background="{StaticResource WtBg}" />
+                    <TextBlock Text="Excel file import karein — yahan report ka preview aayega."
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontSize="14" Foreground="{StaticResource WtFaint}"
+                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+            </Border>
+        </DockPanel>
+
+        <controls:LoadingOverlay Grid.ColumnSpan="2" IsBusy="{Binding IsBusy}" Message="{Binding BusyMessage}" />
+    </Grid>
+</UserControl>

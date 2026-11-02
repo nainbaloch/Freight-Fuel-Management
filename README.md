@@ -13,6 +13,7 @@ Architecture: MVVM (CommunityToolkit.Mvvm) + Generic Host DI + SQLite-ready
 | 3 | Calculator port: `Services/Calculation/FreightCalculator` — recommendation engine (Decimal ROUND_HALF_UP parity) + 6-step expected freight (BASIS PENDING, audit status ±0.50pp) + golden-value tests vs Python reference | ✅ DONE (59/59 tests — 4 recommendation + 2 expected-freight golden sets Python-matched) |
 | 4 | Async UI: LoadingOverlay control, AsyncRelayCommand + Task.Run patterns, **Dashboard menu functional** (DB stats + workbook import with progress, freeze-free), page navigation wiring | ✅ DONE (65/65 tests — 6 dashboard VM tests; heavy ops UI thread se door verified) |
 | 5 | PDF (daywise/email) + Excel export, Save As / visible Reports folder | ⬜ Next |
+| 5a | **Freight Impact menu** — Excel import (Truck #, Qty, TLA DateTime, Freight), data checks, daywise report (combined ya Market/Retail split) with PDF-style live preview, Print + Save as PDF (A4/A3 landscape). Expected freight = approved engine + database daily HSD | ✅ code ready — build + test aap ke PC par pending |
 | 6 | Advanced safeguards, error handling hardening | ⬜ |
 
 ## How to Run
