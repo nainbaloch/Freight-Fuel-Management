@@ -6,6 +6,7 @@ using BGLFreightFuel.Services.Database;
 using BGLFreightFuel.Services.ErrorLog;
 using BGLFreightFuel.Services.Import;
 using BGLFreightFuel.Services.Navigation;
+using BGLFreightFuel.Services.FreightImpact;
 using BGLFreightFuel.Services.Printing;
 using BGLFreightFuel.Services.Pso;
 using BGLFreightFuel.ViewModels;
@@ -70,6 +71,10 @@ public partial class App : Application
                 services.AddSingleton<DailyImpactPage>();
                 services.AddSingleton<DateWiseImpactViewModel>();
                 services.AddSingleton<DateWiseImpactPage>();
+                services.AddSingleton<IFreightImpactService, FreightImpactService>();
+                services.AddSingleton<FreightImpactPrintService>();
+                services.AddSingleton<FreightImpactViewModel>();
+                services.AddSingleton<FreightImpactPage>();
                 services.AddSingleton<RevisionReviewViewModel>();
                 services.AddSingleton<RevisionReviewPage>();
                 services.AddSingleton<DailyImpactExcelViewModel>();
@@ -88,6 +93,7 @@ public partial class App : Application
                     "Fuel / Diesel" => sp.GetRequiredService<HsdHistoryPage>(),
                     "Freight Recommendation" => sp.GetRequiredService<RevisionReviewPage>(),
                     "Daily Impact" => sp.GetRequiredService<DailyImpactSheetPage>(),
+                    "Freight Impact" => sp.GetRequiredService<FreightImpactPage>(),
                     "Reports" => sp.GetRequiredService<DailyImpactPage>(), // approved report template (4-part docs) — Reports ke under
                     _ => new PlaceholderPage(name),
                 });

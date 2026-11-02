@@ -22,6 +22,7 @@ public partial class MainWindowViewModel : ViewModelBase
         new() { Name = "Fuel / Diesel", Icon = "\u26FD",     Description = "HSD rates, old/new diesel prices aur effective-date history" },
         new() { Name = "Freight Recommendation",  Icon = "\U0001F4C5", Description = "Freight Revision Review Report — workbook-aligned view" },
         new() { Name = "Daily Impact",     Icon = "📅", Description = "Diesel rate ke daily impact sheet aur audit" },
+        new() { Name = "Freight Impact",    Icon = "📑", Description = "October Daywise report — Excel import, actual vs expected freight, print" },
         new() { Name = "Reports",       Icon = "\U0001F4C4", Description = "Corporate summary, PDF generate/print/export" },
         new() { Name = "Email",         Icon = "\u2709\uFE0F", Description = "Report email format me prepare aur send karna" },
         new() { Name = "Automation",    Icon = "\u23F1\uFE0F", Description = "PSO HSD rate check aur scheduled automation" },
