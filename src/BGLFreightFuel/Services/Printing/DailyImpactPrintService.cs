@@ -275,32 +275,53 @@ public class DailyImpactPrintService : IDailyImpactPrintService
         group.Rows.Add(HeaderRow(heads));
         var snapshot = _auditReader.Read(50);
 
+        // Pehle periods jama karo (weighted rate ke liye days chahiye)
+        var periods = new List<(DateOnly Start, DateOnly End, double Total, bool HasBasis, double Expected, double Diff)>();
         for (var i = 0; i < snapshot.Freight.Count; i++)
         {
             var f = snapshot.Freight[i];
             var next = i + 1 < snapshot.Freight.Count ? snapshot.Freight[i + 1].Date : (DateOnly?)null;
             var rangeEnd = next is DateOnly n ? n.AddDays(-1) : DateOnly.FromDateTime(DateTime.Today);
-            var range = $"{FreightAuditReader.Fmt(f.Date)} → {FreightAuditReader.Fmt(rangeEnd)}";
-
+            if (rangeEnd < f.Date) rangeEnd = f.Date;
             var audit = AuditEngine.Build(f, 50);
             var hasBasis = f.Basis is not null;
-            var expected = hasBasis ? WtPrintMoney(audit.ExpectedNewFreight ?? 0) : "—";
-            var diff = hasBasis ? WtPrintMoney(audit.ActualFreight - (audit.ExpectedNewFreight ?? 0)) : "—";
+            periods.Add((f.Date, rangeEnd, f.NewFreight, hasBasis,
+                audit.ExpectedNewFreight ?? 0, audit.ActualFreight - (audit.ExpectedNewFreight ?? 0)));
+        }
+
+        foreach (var p in periods)
+        {
+            var range = $"{FreightAuditReader.Fmt(p.Start)} → {FreightAuditReader.Fmt(p.End)}";
+            var expected = p.HasBasis ? WtPrintMoney(p.Expected) : "—";
+            var diff = p.HasBasis ? WtPrintMoney(p.Diff) : "—";
 
             var row = new TableRow();
             row.Cells.Add(BodyCell(range, bold: false));
-            row.Cells.Add(BodyCell(WtPrintMoney(f.NewFreight)));
+            row.Cells.Add(BodyCell(WtPrintMoney(p.Total)));
             row.Cells.Add(BodyCell("—"));
             row.Cells.Add(BodyCell("—"));
-            row.Cells.Add(BodyCell(WtPrintMoney(f.NewFreight)));
+            row.Cells.Add(BodyCell(WtPrintMoney(p.Total)));
             row.Cells.Add(BodyCell(expected));
-            row.Cells.Add(DiffCell(hasBasis ? audit.ActualFreight - (audit.ExpectedNewFreight ?? 0) : null, diff));
+            row.Cells.Add(DiffCell(p.HasBasis ? p.Diff : null, diff));
             group.Rows.Add(row);
         }
 
+        // TOTAL row — weighted rate: har period ka rate us ke dinon se weighted
+        // (lamba period zyada weight — workbook ke period coverage jaisa)
+        double weightedSum = 0, daysSum = 0;
+        foreach (var p in periods)
+        {
+            var days = p.End.DayNumber - p.Start.DayNumber + 1;
+            weightedSum += p.Total * days;
+            daysSum += days;
+        }
+
+        var weightedRate = daysSum > 0 ? weightedSum / daysSum : 0;
+        var totalLabel = heads.Length == 7 ? "TOTAL (weighted rate)" : "ٹوٹل (weighted rate)";
         var totalRow = new TableRow();
-        totalRow.Cells.Add(TotalCell(heads.Length == 7 ? "TOTAL" : "ٹوٹل", bold: true));
-        for (var i = 1; i < 7; i++)
+        totalRow.Cells.Add(TotalCell(totalLabel, bold: true));
+        totalRow.Cells.Add(TotalCell(WtPrintMoney(weightedRate)));
+        for (var i = 2; i < 7; i++)
         {
             totalRow.Cells.Add(TotalCell(""));
         }
