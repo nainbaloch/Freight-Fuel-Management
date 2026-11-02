@@ -9,10 +9,12 @@ public partial class MainWindow : Window
 {
     private readonly Func<string, UserControl> _pageFactory;
     private readonly MainWindowViewModel _viewModel;
+    private readonly Services.ErrorLog.IErrorLogService? _errorLog;
     private string? _currentPageName;
 
-    public MainWindow(MainWindowViewModel viewModel, Func<string, UserControl> pageFactory, INavigationService? navigation = null)
+    public MainWindow(MainWindowViewModel viewModel, Func<string, UserControl> pageFactory, INavigationService? navigation = null, Services.ErrorLog.IErrorLogService? errorLog = null)
     {
+        _errorLog = errorLog;
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
@@ -45,7 +47,20 @@ public partial class MainWindow : Window
     private void ShowPage(ViewModels.MenuItemViewModel? item)
     {
         if (item is null || _currentPageName == item.Name) return;
-        _currentPageName = item.Name;
-        ContentHost.Content = _pageFactory(item.Name);
+        try
+        {
+            var page = _pageFactory(item.Name);
+            ContentHost.Content = page;
+            _currentPageName = item.Name; // sirf success par set — fail par agli click dobara koshish kare
+        }
+        catch (Exception ex)
+        {
+            _currentPageName = null;
+            _errorLog?.Critical("Page navigation", ex);
+            MessageBox.Show(
+                "Menu load nahi hua: " + ex.Message + "\n\nDetails error_log.txt me hain.",
+                "BGL Freight & Fuel Monitoring System",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 }

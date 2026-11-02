@@ -72,6 +72,7 @@ public partial class App : Application
                 services.AddSingleton<DateWiseImpactViewModel>();
                 services.AddSingleton<DateWiseImpactPage>();
                 services.AddSingleton<IFreightImpactService, FreightImpactService>();
+                services.AddSingleton<IFreightImpactPrintService, FreightImpactPrintService>();
                 services.AddSingleton<FreightImpactPrintService>();
                 services.AddSingleton<FreightImpactViewModel>();
                 services.AddSingleton<FreightImpactPage>();
