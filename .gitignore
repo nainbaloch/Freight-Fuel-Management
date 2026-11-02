@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+publish/
+*.sqlite3
+*.db
+*.zip
+*.user

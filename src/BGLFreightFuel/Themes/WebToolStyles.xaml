@@ -1,0 +1,243 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        BGL Freight Rate Control web tool (approved zip) ka exact design system:
+        styles.css ki palette, fonts, cards, KPI strip, badges, tables — WPF mirror.
+        Serif = Fraunces fallback Georgia; Mono = IBM Plex Mono fallback Consolas.
+    -->
+
+    <!-- Web palette (styles.css :root) -->
+    <SolidColorBrush x:Key="WtInk" Color="#1B2233" />
+    <SolidColorBrush x:Key="WtMuted" Color="#68708A" />
+    <SolidColorBrush x:Key="WtFaint" Color="#9AA1B5" />
+    <SolidColorBrush x:Key="WtBg" Color="#F1F2F6" />
+    <SolidColorBrush x:Key="WtSurface" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="WtLine" Color="#E1E4EC" />
+    <SolidColorBrush x:Key="WtLineStrong" Color="#CDD2DF" />
+    <SolidColorBrush x:Key="WtNavy" Color="#16244A" />
+    <SolidColorBrush x:Key="WtNavy2" Color="#223564" />
+    <SolidColorBrush x:Key="WtGold" Color="#A9762F" />
+    <SolidColorBrush x:Key="WtGoldSoft" Color="#F4ECDF" />
+    <SolidColorBrush x:Key="WtGreen" Color="#146C52" />
+    <SolidColorBrush x:Key="WtGreenSoft" Color="#E7F2ED" />
+    <SolidColorBrush x:Key="WtAmber" Color="#9C6B14" />
+    <SolidColorBrush x:Key="WtAmberSoft" Color="#FBF0DD" />
+    <SolidColorBrush x:Key="WtBlue" Color="#2C5F91" />
+    <SolidColorBrush x:Key="WtBlueSoft" Color="#E9F0F8" />
+    <SolidColorBrush x:Key="WtRed" Color="#A83246" />
+    <SolidColorBrush x:Key="WtRedSoft" Color="#F8E9EC" />
+
+    <!-- Fonts -->
+    <FontFamily x:Key="WtSerif">Fraunces, Georgia, serif</FontFamily>
+    <FontFamily x:Key="WtMono">IBM Plex Mono, Consolas, monospace</FontFamily>
+
+    <!-- Card (web .card) -->
+    <Style x:Key="WtCard" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource WtSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource WtLine}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="18,14" />
+        <Setter Property="Margin" Value="0,0,0,16" />
+    </Style>
+
+    <!-- Card title (web .card > b: uppercase, letter-spacing) -->
+    <Style x:Key="WtCardTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource WtMuted}" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+
+    <!-- Page heading (web .title-row h2) -->
+    <Style x:Key="WtPageTitle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource WtSerif}" />
+        <Setter Property="FontSize" Value="21" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource WtInk}" />
+    </Style>
+    <Style x:Key="WtPageSub" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Foreground" Value="{StaticResource WtMuted}" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+
+    <!-- Buttons (web .btn / .btn.primary / .mini / .mini.danger) -->
+    <Style x:Key="WtBtn" TargetType="Button">
+        <Setter Property="Background" Value="White" />
+        <Setter Property="BorderBrush" Value="{StaticResource WtLineStrong}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource WtNavy}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="15,8" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="BorderBrush" Value="{StaticResource WtNavy}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="WtBtnPrimary" TargetType="Button" BasedOn="{StaticResource WtBtn}">
+        <Setter Property="Background" Value="{StaticResource WtNavy}" />
+        <Setter Property="BorderBrush" Value="{StaticResource WtNavy}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{StaticResource WtNavy2}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="WtMiniBtn" TargetType="Button" BasedOn="{StaticResource WtBtn}">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style x:Key="WtMiniBtnDanger" TargetType="Button" BasedOn="{StaticResource WtMiniBtn}">
+        <Setter Property="Foreground" Value="{StaticResource WtRed}" />
+        <Setter Property="Background" Value="{StaticResource WtRedSoft}" />
+        <Setter Property="BorderBrush" Value="{StaticResource WtRedSoft}" />
+    </Style>
+
+    <!-- Form labels/inputs (web label/input) -->
+    <Style x:Key="WtFormLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{StaticResource WtMuted}" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style x:Key="WtInput" TargetType="TextBox">
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Background" Value="White" />
+        <Setter Property="BorderBrush" Value="{StaticResource WtLineStrong}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="WtDatePicker" TargetType="DatePicker">
+        <Setter Property="Padding" Value="4,3" />
+        <Setter Property="FontSize" Value="12.5" />
+    </Style>
+    <Style x:Key="WtCombo" TargetType="ComboBox">
+        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- KPI strip (web .kpi-strip / .kpi / .label / .value) -->
+    <Style x:Key="WtKpiBorder" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource WtSurface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource WtLine}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="18,14" />
+        <Setter Property="Margin" Value="-1,0,0,0" />
+    </Style>
+    <Style x:Key="WtKpiLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{StaticResource WtMuted}" />
+    </Style>
+    <Style x:Key="WtKpiValue" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource WtSerif}" />
+        <Setter Property="FontSize" Value="23" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource WtNavy}" />
+        <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+    <Style x:Key="WtKpiValueAccent" TargetType="TextBlock" BasedOn="{StaticResource WtKpiValue}">
+        <Setter Property="Foreground" Value="{StaticResource WtGreen}" />
+    </Style>
+
+    <!-- Status badges (web .badge .aligned/.over/.under/.mismatch) -->
+    <Style x:Key="WtBadge" TargetType="Border">
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <Style x:Key="WtBadgeText" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Table header/cell text (web th/td) -->
+    <Style x:Key="WtTh" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource WtMuted}" />
+    </Style>
+    <Style x:Key="WtNum" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource WtMono}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource WtInk}" />
+    </Style>
+    <Style x:Key="WtNumPos" TargetType="TextBlock" BasedOn="{StaticResource WtNum}">
+        <Setter Property="Foreground" Value="{StaticResource WtGreen}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="WtNumNeg" TargetType="TextBlock" BasedOn="{StaticResource WtNum}">
+        <Setter Property="Foreground" Value="{StaticResource WtRed}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="WtRemark" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="Foreground" Value="{StaticResource WtMuted}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Notice (web .notice: gold-soft, gold left border) -->
+    <Style x:Key="WtNotice" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource WtGoldSoft}" />
+        <Setter Property="BorderBrush" Value="{StaticResource WtGold}" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+        <Setter Property="Padding" Value="14,12" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Margin" Value="0,0,0,16" />
+    </Style>
+
+    <!-- Source-sheet (calculator print-style replica: exact colors) -->
+    <SolidColorBrush x:Key="SrcTitleBg" Color="#C7E1B6" />
+    <SolidColorBrush x:Key="SrcEffectiveBg" Color="#FFF900" />
+    <SolidColorBrush x:Key="SrcDateRed" Color="#E33424" />
+    <SolidColorBrush x:Key="SrcAccentOrange" Color="#E77D25" />
+    <SolidColorBrush x:Key="SrcLinkBlue" Color="#4A73A7" />
+    <SolidColorBrush x:Key="SrcBlackRow" Color="#050505" />
+    <SolidColorBrush x:Key="SrcBorderDark" Color="#1D1D1D" />
+    <SolidColorBrush x:Key="SrcRowBorder" Color="#777777" />
+    <SolidColorBrush x:Key="DetailOrange" Color="#E77D25" />
+    <SolidColorBrush x:Key="DetailRed" Color="#E00000" />
+
+    <!-- Detail rows (label/value panels) -->
+    <Style x:Key="WtDetailLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Foreground" Value="{StaticResource WtInk}" />
+    </Style>
+    <Style x:Key="WtDetailValue" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource WtMono}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Foreground" Value="{StaticResource WtNavy}" />
+    </Style>
+
+</ResourceDictionary>

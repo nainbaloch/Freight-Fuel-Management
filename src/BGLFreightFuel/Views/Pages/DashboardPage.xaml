@@ -1,0 +1,187 @@
+<UserControl x:Class="BGLFreightFuel.Views.Pages.DashboardPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BGLFreightFuel.Views.Controls"
+             Loaded="DashboardPage_Loaded">
+    <UserControl.Resources>
+        <Style x:Key="WtGridHeader" TargetType="GridViewColumnHeader">
+            <Setter Property="Background" Value="#F7F8FB" />
+            <Setter Property="Foreground" Value="{StaticResource WtMuted}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="BorderBrush" Value="{StaticResource WtLineStrong}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,18,24,18">
+            <StackPanel HorizontalAlignment="Stretch">
+
+                <!-- ===== Header: logo + company + date (web-tool style) ===== -->
+                <Border Style="{StaticResource WtCard}" Padding="18,12" Margin="0,0,0,14">
+                    <DockPanel>
+                        <Image Source="/Assets/company-logo.png" Height="48" Stretch="Uniform"
+                               HorizontalAlignment="Left" DockPanel.Dock="Left" />
+                        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+                            <TextBlock Text="Management Report" FontSize="11.5"
+                                       Foreground="{StaticResource WtMuted}" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding Stats.LatestHsd}" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{StaticResource WtNavy}" HorizontalAlignment="Right" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center" Margin="14,0,10,0">
+                            <TextBlock Text="Bridgeline Global Logistics Pvt Ltd" FontFamily="{StaticResource WtSerif}"
+                                       FontSize="15" FontWeight="Bold" Foreground="{StaticResource WtNavy}" />
+                            <TextBlock Text="BGL Freight &amp; Fuel Monitoring System — Dashboard" FontSize="11.5"
+                                       Foreground="{StaticResource WtMuted}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- ===== KPI strip (web-tool style): latest freight | current HSD | recommended | gap ===== -->
+                <UniformGrid Columns="4" Margin="0,0,0,14">
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="LATEST FREIGHT" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding CardLatestFreight}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="CURRENT HSD" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding CardCurrentHsd}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="RECOMMENDED FREIGHT" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding CardRecommended}" Style="{StaticResource WtKpiValueAccent}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="GAP VS CURRENT" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding CalcGapVsRecommended}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- ===== Freight Recommendation panel (workbook sheet jaisa) ===== -->
+                <Border Style="{StaticResource WtCard}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="FREIGHT RECOMMENDATION — LATEST SNAPSHOT" Style="{StaticResource WtCardTitle}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="300" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="27" /><RowDefinition Height="27" />
+                                <RowDefinition Height="27" /><RowDefinition Height="27" />
+                                <RowDefinition Height="27" /><RowDefinition Height="27" />
+                                <RowDefinition Height="27" /><RowDefinition Height="27" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Latest Local Freight" Style="{StaticResource WtDetailLabel}" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding CalcLatestLocalFreight}" Style="{StaticResource WtDetailValue}" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Actual Retail Freight" Style="{StaticResource WtDetailLabel}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CalcActualRetail}" Style="{StaticResource WtDetailValue}" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Actual Total Freight" Style="{StaticResource WtDetailLabel}" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CalcActualTotal}" Style="{StaticResource WtDetailValue}" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="HSD at Latest Freight Revision" Style="{StaticResource WtDetailLabel}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CalcHsdAtRevision}" Style="{StaticResource WtDetailValue}" />
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Current HSD" Style="{StaticResource WtDetailLabel}" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding CalcCurrentHsd}" Style="{StaticResource WtDetailValue}" />
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Formula Retail" Style="{StaticResource WtDetailLabel}" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding CalcFormulaRetail}" Style="{StaticResource WtDetailValue}" />
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Recommended Freight" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource WtNavy}" />
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding CalcRecommendedFreight}" FontSize="12.5" FontWeight="Bold"
+                                       Foreground="{StaticResource WtGreen}" HorizontalAlignment="Right" FontFamily="{StaticResource WtMono}" />
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Gap vs Recommended" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource WtNavy}" />
+                            <TextBlock x:Name="GapText" Grid.Row="7" Grid.Column="1" Text="{Binding CalcGapVsRecommended}" FontSize="12.5" FontWeight="Bold"
+                                       HorizontalAlignment="Right" FontFamily="{StaticResource WtMono}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource WtGreen}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding GapNegative}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource WtRed}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== Counts ===== -->
+                <UniformGrid Columns="3" Margin="0,0,0,12">
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="FREIGHT REVISIONS" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding Stats.FreightCount}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="HSD ENTRIES" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding Stats.HsdCount}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="DAILY IMPACT ROWS" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding Stats.DailyCount}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- ===== Health row: flagged | PSO sync | last import ===== -->
+                <UniformGrid Columns="3" Margin="0,0,0,14">
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="FLAGGED ROWS (REVIEW)" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding Stats.FlaggedCount}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="PSO AUTO-SYNC (BACKGROUND)" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding Stats.PsoSyncStatus}" FontSize="11.5" TextWrapping="Wrap"
+                                       Foreground="{StaticResource WtInk}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="LAST IMPORT" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding Stats.LastImport}" FontSize="11.5" TextWrapping="Wrap"
+                                       Foreground="{StaticResource WtInk}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- ===== Workbook import (compact) ===== -->
+                <Border Style="{StaticResource WtCard}">
+                    <StackPanel>
+                        <TextBlock Text="APPROVED WORKBOOK IMPORT" Style="{StaticResource WtCardTitle}" />
+                        <TextBlock Text="Master workbook read-only import hoti hai (Freight, HSD Fuel, Daily Impact). Repeat import idempotent hai — duplicates nahi bante; anomalies flagged hote hain."
+                                   FontSize="11.5" Foreground="{StaticResource WtMuted}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <Button Command="{Binding ImportWorkbookCommand}"
+                                Content="📂 Import Workbook..." HorizontalAlignment="Left" Style="{StaticResource WtBtn}" />
+                        <TextBlock Text="{Binding ImportSummary}" FontSize="12" Margin="0,10,0,0"
+                                   TextWrapping="Wrap" Foreground="{StaticResource WtInk}"
+                                   Style="{StaticResource HideWhenEmpty}" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="{Binding StatusMessage}" FontSize="11.5"
+                           Foreground="{StaticResource WtMuted}" Margin="2,2,0,4" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Freeze-protection overlay: busy dauran input block + progress -->
+        <controls:LoadingOverlay IsBusy="{Binding IsBusy}" Message="{Binding BusyMessage}" />
+    </Grid>
+</UserControl>

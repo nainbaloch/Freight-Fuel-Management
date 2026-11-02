@@ -1,0 +1,213 @@
+<UserControl x:Class="BGLFreightFuel.Views.Pages.CalculatorPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BGLFreightFuel.Views.Controls">
+    <UserControl.Resources>
+        <!-- Source-sheet row template (web .source-row CSS ka exact replica) -->
+        <DataTemplate x:Key="SourceRowTemplate">
+            <Border x:Name="RowBorder" Background="White"
+                    BorderBrush="{StaticResource SrcRowBorder}" BorderThickness="0,0,0,1" Padding="10,6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.65*" />
+                        <ColumnDefinition Width="0.65*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel x:Name="DescHost" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="DescText" Text="{Binding Desc}" FontSize="16" Foreground="#111" />
+                        <TextBlock x:Name="LinkText" Text="{Binding DescLink}" FontSize="13" Margin="8,0,0,0"
+                                   Foreground="{StaticResource SrcLinkBlue}" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock x:Name="ValText" Grid.Column="1" Text="{Binding Value}" FontSize="16"
+                               TextAlignment="Center" VerticalAlignment="Center" Foreground="#111" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Kind}" Value="Title">
+                    <Setter TargetName="RowBorder" Property="Background" Value="{StaticResource SrcTitleBg}" />
+                    <Setter TargetName="DescText" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="DescText" Property="FontSize" Value="18" />
+                    <Setter TargetName="DescHost" Property="HorizontalAlignment" Value="Center" />
+                    <Setter TargetName="ValText" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Effective">
+                    <Setter TargetName="RowBorder" Property="Background" Value="{StaticResource SrcEffectiveBg}" />
+                    <Setter TargetName="DescText" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="DescText" Property="FontSize" Value="14" />
+                    <Setter TargetName="ValText" Property="Foreground" Value="{StaticResource SrcDateRed}" />
+                    <Setter TargetName="ValText" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="ValText" Property="FontSize" Value="15" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="MainTitle">
+                    <Setter TargetName="DescText" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="DescText" Property="FontSize" Value="20" />
+                    <Setter TargetName="DescHost" Property="HorizontalAlignment" Value="Center" />
+                    <Setter TargetName="ValText" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Header">
+                    <Setter TargetName="DescText" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="DescText" Property="FontSize" Value="14" />
+                    <Setter TargetName="ValText" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="ValText" Property="FontSize" Value="14" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Accent">
+                    <Setter TargetName="ValText" Property="Foreground" Value="{StaticResource SrcAccentOrange}" />
+                    <Setter TargetName="ValText" Property="FontWeight" Value="Bold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Kind}" Value="Black">
+                    <Setter TargetName="RowBorder" Property="Background" Value="{StaticResource SrcBlackRow}" />
+                    <Setter TargetName="DescText" Property="Foreground" Value="White" />
+                    <Setter TargetName="DescText" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="ValText" Property="Foreground" Value="White" />
+                    <Setter TargetName="ValText" Property="FontWeight" Value="Bold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding DescLink}" Value="">
+                    <Setter TargetName="LinkText" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,20">
+            <StackPanel MaxWidth="1300" HorizontalAlignment="Stretch">
+                <TextBlock Text="HSD → freight calculator" Style="{StaticResource WtPageTitle}" />
+                <TextBlock Style="{StaticResource WtPageSub}"
+                           Text="Exact 50% formula, run on any pair of values — click Save to send this entry to all three tables above" />
+                <TextBlock Text="{Binding SaveStatus}" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{StaticResource WtGreen}" Margin="0,3,0,0" />
+
+                <!-- Inputs (web calc-controls: 8 fields + Calculate + Save) -->
+                <Border Style="{StaticResource WtCard}">
+                    <UniformGrid Columns="4">
+                        <StackPanel Margin="0,0,10,10">
+                            <TextBlock Text="Old HSD date" Style="{StaticResource WtFormLabel}" />
+                            <DatePicker SelectedDate="{Binding OldDate}" Style="{StaticResource WtDatePicker}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,10">
+                            <TextBlock Text="Old HSD (auto)" Style="{StaticResource WtFormLabel}" />
+                            <TextBox Text="{Binding OldHsd, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,10">
+                            <TextBlock Text="Current HSD date" Style="{StaticResource WtFormLabel}" />
+                            <DatePicker SelectedDate="{Binding NewDate}" Style="{StaticResource WtDatePicker}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,10">
+                            <TextBlock Text="Current HSD" Style="{StaticResource WtFormLabel}" />
+                            <TextBox Text="{Binding CurrentHsd, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="Freight effective from" Style="{StaticResource WtFormLabel}" />
+                            <DatePicker SelectedDate="{Binding EffectiveDate}" Style="{StaticResource WtDatePicker}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="Old freight" Style="{StaticResource WtFormLabel}" />
+                            <TextBox Text="{Binding OldFreight, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="Impact %" Style="{StaticResource WtFormLabel}" />
+                            <TextBox Text="{Binding ImpactPct, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,0">
+                            <TextBlock Text="Actual freight" Style="{StaticResource WtFormLabel}" />
+                            <TextBox Text="{Binding ActualFreight, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
+                        </StackPanel>
+                    </UniformGrid>
+                </Border>
+
+                <!-- KPI strip -->
+                <UniformGrid Columns="4" Margin="0,0,0,16">
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="HSD DIFFERENCE" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding KpiDiff}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="HSD CHANGE %" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding KpiPct}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="50% IMPACT" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding KpiImpact}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="EXPECTED FREIGHT" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding KpiExpected}" Style="{StaticResource WtKpiValueAccent}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Result layout: source-sheet (left) + detail (right) -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.1*" />
+                        <ColumnDefinition Width="0.9*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Source sheet (rounded, screenshot-style) -->
+                    <StackPanel Grid.Column="0" Margin="0,0,9,0">
+                        <TextBlock Text="RESULT" FontSize="11.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource WtMuted}" Margin="0,0,0,10" />
+                        <Border BorderBrush="{StaticResource SrcBorderDark}" BorderThickness="2" Background="White"
+                                HorizontalAlignment="Stretch">
+                            <ItemsControl ItemsSource="{Binding SourceRows}" ItemTemplate="{StaticResource SourceRowTemplate}" />
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Detail card (exact values) -->
+                    <StackPanel Grid.Column="1" Margin="9,0,0,0">
+                        <Border BorderBrush="#8D8D8D" BorderThickness="1" Background="White" CornerRadius="2">
+                            <StackPanel>
+                                <Border Background="{StaticResource WtNavy}" Padding="8,6">
+                                    <TextBlock Text="Result" Foreground="White" FontWeight="Bold" FontSize="16"
+                                               TextAlignment="Center" />
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding DetailRows}" Margin="16,8,16,8">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border x:Name="Sep" BorderBrush="#AAAAAA" BorderThickness="0,2,0,0"
+                                                    Margin="0,4" Padding="0,4">
+                                                <Grid x:Name="RowHost">
+                                                    <TextBlock x:Name="Lbl" Text="{Binding Label}" FontSize="13.5"
+                                                               FontWeight="SemiBold" Foreground="{StaticResource WtNavy}" />
+                                                    <TextBlock x:Name="Val" Text="{Binding Value}" FontSize="13.5"
+                                                               FontWeight="SemiBold" TextAlignment="Right"
+                                                               FontFamily="{StaticResource WtMono}" />
+                                                </Grid>
+                                            </Border>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Kind}" Value="Separator">
+                                                    <Setter TargetName="Sep" Property="Visibility" Value="Visible" />
+                                                    <Setter TargetName="RowHost" Property="Visibility" Value="Collapsed" />
+                                                    <Setter TargetName="Sep" Property="Padding" Value="0,0" />
+                                                    <Setter TargetName="Sep" Property="Margin" Value="0,3" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Kind}" Value="Green">
+                                                    <Setter TargetName="Val" Property="Foreground" Value="{StaticResource WtGreen}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Kind}" Value="Orange">
+                                                    <Setter TargetName="Val" Property="Foreground" Value="{StaticResource DetailOrange}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Kind}" Value="Red">
+                                                    <Setter TargetName="Val" Property="Foreground" Value="{StaticResource DetailRed}" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <controls:LoadingOverlay IsBusy="{Binding IsBusy}" Message="{Binding BusyMessage}" />
+    </Grid>
+</UserControl>

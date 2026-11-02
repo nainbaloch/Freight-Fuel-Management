@@ -1,0 +1,240 @@
+<UserControl x:Class="BGLFreightFuel.Views.Pages.DailyImpactPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BGLFreightFuel.Views.Controls">
+    <UserControl.Resources>
+        <!-- Approved report colors: shortfall RED / excess GREEN (pack-07 rule, AI Audit sign rule) -->
+        <Style x:Key="DetailLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
+        <Style x:Key="DetailValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
+        <Style x:Key="ImpactCellText" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsShortfall}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsShortfall}" Value="False">
+                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,20,28,20">
+            <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+
+                <!-- ===== Header (approved template: logo + company + report date) ===== -->
+                <Border Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="20,14" Margin="0,0,0,12">
+                    <DockPanel>
+                        <Image Source="/Assets/company-logo.png" Height="52" Stretch="Uniform"
+                               HorizontalAlignment="Left" DockPanel.Dock="Left" />
+                        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+                            <TextBlock Text="Management Report" FontSize="12"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding ReportDate}" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{StaticResource PrimaryDarkBrush}"
+                                       HorizontalAlignment="Right" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center" Margin="14,0,10,0">
+                            <TextBlock Text="Bridgeline Global Logistics Pvt Ltd"
+                                       FontSize="15" FontWeight="Bold"
+                                       Foreground="{StaticResource PrimaryDarkBrush}" />
+                            <TextBlock Text="Faisalabad" FontSize="12"
+                                       Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <TextBlock Text="FREIGHT RATE CALCULATION SUMMARY" FontSize="20" FontWeight="Bold"
+                           Foreground="{StaticResource PrimaryDarkBrush}" />
+                <TextBlock Text="{Binding DieselLine}" FontSize="13"
+                           Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,4" />
+                <TextBlock Text="{Binding StatusMessage}" FontSize="12"
+                           Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,14" />
+
+                <!-- ===== MARKET / RETAIL panels (live formula text — approved template) ===== -->
+                <UniformGrid Columns="2" Margin="0,0,0,12">
+                    <Border Background="{StaticResource CardBrush}"
+                            BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="18,14" Margin="0,0,6,0">
+                        <StackPanel>
+                            <TextBlock Text="MARKET BASE RATE" FontSize="13" FontWeight="Bold"
+                                       Foreground="{StaticResource PrimaryDarkBrush}" />
+                            <TextBlock Text="{Binding MarketFormula}" FontSize="12.5"
+                                       FontFamily="Consolas" TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextPrimaryBrush}" Margin="0,8,0,8" />
+                            <TextBlock Text="Active Confirmed Rate" FontSize="11"
+                                       Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding ConfirmedMarket}" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6" />
+                            <TextBlock Text="Calculated Rate" FontSize="11"
+                                       Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding CalculatedMarket}" FontSize="15" FontWeight="Bold"
+                                       Foreground="{StaticResource PrimaryLightBrush}" Margin="0,0,0,6" />
+                            <TextBlock Text="Impact (Calculated − Confirmed)" FontSize="11"
+                                       Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding MarketImpact}" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="{StaticResource CardBrush}"
+                            BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="1"
+                            CornerRadius="12" Padding="18,14" Margin="6,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="RETAIL RATE" FontSize="13" FontWeight="Bold"
+                                       Foreground="{StaticResource PrimaryDarkBrush}" />
+                            <TextBlock Text="{Binding RetailFormula}" FontSize="12.5"
+                                       FontFamily="Consolas" TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextPrimaryBrush}" Margin="0,8,0,8" />
+                            <TextBlock Text="Active Confirmed Rate" FontSize="11"
+                                       Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding ConfirmedRetail}" FontSize="14" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,6" />
+                            <TextBlock Text="Calculated Rate" FontSize="11"
+                                       Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding CalculatedRetail}" FontSize="15" FontWeight="Bold"
+                                       Foreground="{StaticResource PrimaryLightBrush}" Margin="0,0,0,6" />
+                            <TextBlock Text="Impact (Calculated − Confirmed)" FontSize="11"
+                                       Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding RetailImpact}" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- ===== COMBINED FREIGHT DETAIL (approved template section 3) ===== -->
+                <Border Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="18,14" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="COMBINED FREIGHT DETAIL" FontSize="13" FontWeight="Bold"
+                                   Foreground="{StaticResource PrimaryDarkBrush}" Margin="0,0,0,10" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="180" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="26" /><RowDefinition Height="26" />
+                                <RowDefinition Height="26" /><RowDefinition Height="26" />
+                                <RowDefinition Height="26" /><RowDefinition Height="26" />
+                                <RowDefinition Height="26" /><RowDefinition Height="28" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Confirmed Market Base Rate" Style="{StaticResource DetailLabel}" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ConfirmedMarket}" Style="{StaticResource DetailValue}" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Confirmed Retail Rate" Style="{StaticResource DetailLabel}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ConfirmedRetail}" Style="{StaticResource DetailValue}" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Current Confirmed Combined Freight" FontSize="12.5" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ConfirmedCombined}" FontSize="12.5" FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Right" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Calculated Market Base Rate" Style="{StaticResource DetailLabel}" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CalculatedMarket}" Style="{StaticResource DetailValue}" />
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Calculated Retail Rate" Style="{StaticResource DetailLabel}" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding CalculatedRetail}" Style="{StaticResource DetailValue}" />
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="New Recommended Combined Freight" FontSize="12.5" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding RecommendedCombined}" FontSize="12.5" FontWeight="Bold"
+                                       Foreground="{StaticResource PrimaryLightBrush}" HorizontalAlignment="Right" />
+                            <Border Grid.Row="6" Grid.ColumnSpan="2" BorderBrush="{StaticResource AppBorderBrush}"
+                                    BorderThickness="0,1,0,0" Margin="0,4" />
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="Net Calculated Impact (Recommended − Current)"
+                                       FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding NetImpact}" FontSize="13.5" FontWeight="Bold" HorizontalAlignment="Right">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NetImpactShortfall}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding NetImpactShortfall}" Value="False">
+                                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== DATE-WISE COMBINED FREIGHT IMPACT (approved template section 4) ===== -->
+                <Border Background="{StaticResource CardBrush}"
+                        BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="18,14" Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="DATE-WISE COMBINED FREIGHT IMPACT (21-DAY WINDOW)" FontSize="13" FontWeight="Bold"
+                                   Foreground="{StaticResource PrimaryDarkBrush}" Margin="0,0,0,10" />
+                        <ListView ItemsSource="{Binding Rows}" BorderThickness="0"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="Effective Date" DisplayMemberBinding="{Binding Date}" Width="120" />
+                                    <GridViewColumn Header="Diesel (PKR/L)" Width="110">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Diesel}" TextAlignment="Right" Width="90" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="Current (PKR/T)" Width="140">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Current}" TextAlignment="Right" Width="120" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="Recommended (PKR/T)" Width="160">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Recommended}" TextAlignment="Right" Width="140" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="Impact (PKR/T)" Width="130">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding NetImpact}" Width="110"
+                                                           Style="{StaticResource ImpactCellText}" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="Rate Status" Width="110">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding RateStatus}" FontSize="11"
+                                                           Foreground="{StaticResource TextMutedBrush}" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+
+                <!-- Approved status note -->
+                <TextBlock Text="Recommended rates are calculated values, not confirmed or implemented rates. Approved baselines: Market 403.32 base / Retail 500 @ 255.14 — 50% pass-through (locked)."
+                           FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"
+                           TextWrapping="Wrap" Margin="4,0,4,8" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Freeze-protection overlay: busy dauran input block + progress -->
+        <controls:LoadingOverlay IsBusy="{Binding IsBusy}" Message="{Binding BusyMessage}" />
+    </Grid>
+</UserControl>

@@ -1,0 +1,403 @@
+<UserControl x:Class="BGLFreightFuel.Views.Pages.DateWiseImpactPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BGLFreightFuel.Views.Controls">
+    <UserControl.Resources>
+        <Style x:Key="WtGridHeader" TargetType="GridViewColumnHeader">
+            <Setter Property="Background" Value="#F7F8FB" />
+            <Setter Property="Foreground" Value="{StaticResource WtMuted}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="BorderBrush" Value="{StaticResource WtLineStrong}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <Style x:Key="WtRow" TargetType="ListViewItem">
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{StaticResource WtLine}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#FAFBFD" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="WtCellNum" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource WtMono}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="Width" Value="110" />
+            <Setter Property="Foreground" Value="{StaticResource WtInk}" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,20">
+            <StackPanel MaxWidth="1500" HorizontalAlignment="Stretch">
+
+                <!-- Title row -->
+                <DockPanel Margin="0,0,0,14">
+                    <Button DockPanel.Dock="Right" Content="Reset filters" Style="{StaticResource WtBtn}"
+                            Command="{Binding ResetFiltersCommand}" VerticalAlignment="Bottom" />
+                    <StackPanel>
+                        <TextBlock Text="Date wise impact" Style="{StaticResource WtPageTitle}" />
+                        <TextBlock Style="{StaticResource WtPageSub}"
+                                   Text="Formula: HSD % change × 50% = expected freight % change" />
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="11.5"
+                                   Foreground="{StaticResource WtMuted}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- KPI strip -->
+                <UniformGrid Columns="4" Margin="0,0,0,16">
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="LATEST FREIGHT" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding KpiLatestFreight}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="CURRENT HSD RATE" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding KpiLatestHsd}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="RECOMMENDED FREIGHT" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding KpiRecommended}" Style="{StaticResource WtKpiValueAccent}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource WtKpiBorder}">
+                        <StackPanel>
+                            <TextBlock Text="ADJUSTMENT VS CURRENT FREIGHT" Style="{StaticResource WtKpiLabel}" />
+                            <TextBlock Text="{Binding KpiAdjustment}" Style="{StaticResource WtKpiValue}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Recommendation trail -->
+                <Border Style="{StaticResource WtCard}">
+                    <StackPanel>
+                        <TextBlock Text="RECOMMENDATION TRAIL — DATE-BY-DATE SINCE THE LAST FREIGHT CHANGE"
+                                   Style="{StaticResource WtCardTitle}" />
+                        <TextBlock Text="{Binding TrailSubtitle}" FontSize="12" Foreground="{StaticResource WtMuted}"
+                                   TextWrapping="Wrap" Margin="0,0,0,10" />
+                        <ListView ItemsSource="{Binding TrailRows}" ItemContainerStyle="{StaticResource WtRow}"
+                                  BorderBrush="{StaticResource WtLine}" BorderThickness="1" MaxHeight="320">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="HSD READING DATE" DisplayMemberBinding="{Binding Date}"
+                                                    Width="150" HeaderContainerStyle="{StaticResource WtGridHeader}" />
+                                    <GridViewColumn Header="CURRENT HSD" Width="140" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding CurrentHsd}" Style="{StaticResource WtCellNum}" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="HSD % CHANGE VS LAST FREIGHT" Width="220" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Width="110" TextAlignment="Right"
+                                                           FontFamily="{StaticResource WtMono}" FontSize="12"
+                                                           Text="{Binding ChangePct}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource WtNum}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding ChangePctNegative}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource WtRed}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding ChangePctNegative}" Value="False">
+                                                                    <Setter Property="Foreground" Value="{StaticResource WtGreen}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="RECOMMENDED FREIGHT" Width="180" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Recommended}" Style="{StaticResource WtCellNum}" Width="150" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+
+                <!-- Filters -->
+                <Border Style="{StaticResource WtCard}">
+                    <StackPanel>
+                        <TextBlock Text="FILTERS" Style="{StaticResource WtCardTitle}" />
+                        <UniformGrid Columns="6">
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="From date" Style="{StaticResource WtFormLabel}" />
+                                <DatePicker SelectedDate="{Binding FromDate}" Style="{StaticResource WtDatePicker}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="To date" Style="{StaticResource WtFormLabel}" />
+                                <DatePicker SelectedDate="{Binding ToDate}" Style="{StaticResource WtDatePicker}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="Month" Style="{StaticResource WtFormLabel}" />
+                                <ComboBox ItemsSource="{Binding MonthOptions}" SelectedItem="{Binding SelectedMonth}"
+                                          Style="{StaticResource WtCombo}" SelectionChanged="Filter_Changed" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="Status" Style="{StaticResource WtFormLabel}" />
+                                <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
+                                          Style="{StaticResource WtCombo}" SelectionChanged="Filter_Changed" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="Fuel movement" Style="{StaticResource WtFormLabel}" />
+                                <ComboBox ItemsSource="{Binding FuelOptions}" SelectedItem="{Binding SelectedFuel}"
+                                          Style="{StaticResource WtCombo}" SelectionChanged="Filter_Changed" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Formula impact %" Style="{StaticResource WtFormLabel}" />
+                                <TextBox Text="{Binding ImpactText, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource WtInput}" KeyUp="Impact_KeyUp" />
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Audit table -->
+                <Border Style="{StaticResource WtCard}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" Content="⬇ Export CSV" Style="{StaticResource WtBtn}"
+                                    Command="{Binding ExportCsvCommand}" />
+                            <TextBlock Text="DATE WISE FORMULA IMPACT" Style="{StaticResource WtCardTitle}" />
+                        </DockPanel>
+                        <ListView ItemsSource="{Binding AuditRows}" ItemContainerStyle="{StaticResource WtRow}"
+                                  BorderBrush="{StaticResource WtLine}" BorderThickness="1" MaxHeight="560">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="FREIGHT DATE" DisplayMemberBinding="{Binding Date}" Width="105" HeaderContainerStyle="{StaticResource WtGridHeader}" />
+                                    <GridViewColumn Header="HSD BASIS" DisplayMemberBinding="{Binding BasisLabel}" Width="135" HeaderContainerStyle="{StaticResource WtGridHeader}" />
+                                    <GridViewColumn Header="OLD HSD" Width="90" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding OldHsd}" Style="{StaticResource WtCellNum}" Width="70" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="CURRENT HSD" Width="105" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding CurrentHsd}" Style="{StaticResource WtCellNum}" Width="85" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="HSD DIFF." Width="90" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Width="70" TextAlignment="Right" FontFamily="{StaticResource WtMono}" FontSize="12"
+                                                           Text="{Binding HsdDiff}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource WtNum}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HsdDiffNegative}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource WtRed}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="HSD %" Width="85" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Width="65" TextAlignment="Right" FontFamily="{StaticResource WtMono}" FontSize="12"
+                                                           Text="{Binding HsdPct}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource WtNum}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding HsdPctNegative}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource WtRed}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="OLD FREIGHT" Width="110" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding OldFreight}" Style="{StaticResource WtCellNum}" Width="90" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="50% IMPACT" Width="95" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding ImpactPct}" Style="{StaticResource WtCellNum}" Width="75" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="EXPECTED INC/DEC" Width="130" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding ExpectedIncDec}" Style="{StaticResource WtCellNum}" Width="110" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="EXPECTED NEW FREIGHT" Width="155" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding ExpectedNewFreight}" Style="{StaticResource WtCellNum}" Width="135" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="ACTUAL FREIGHT" Width="120" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding ActualFreight}" Style="{StaticResource WtCellNum}" Width="100" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="ACTUAL INC/DEC" Width="120" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding ActualIncDec}" Style="{StaticResource WtCellNum}" Width="100" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="ACTUAL %" Width="90" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding ActualPct}" Style="{StaticResource WtCellNum}" Width="70" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="VARIANCE PP" Width="95" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Width="75" TextAlignment="Right" FontFamily="{StaticResource WtMono}" FontSize="12"
+                                                           Text="{Binding VariancePp}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource WtNum}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding VarianceNegative}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource WtRed}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding VarianceNegative}" Value="False">
+                                                                    <Setter Property="Foreground" Value="{StaticResource WtGreen}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="STATUS" Width="140" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="4" Padding="8,2" HorizontalAlignment="Right">
+                                                    <TextBlock Text="{Binding Status}" FontSize="10" FontWeight="SemiBold" />
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{StaticResource WtBlueSoft}" />
+                                                            <Setter Property="TextElement.Foreground" Value="{StaticResource WtBlue}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Aligned">
+                                                                    <Setter Property="Background" Value="{StaticResource WtGreenSoft}" />
+                                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource WtGreen}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Over Adjusted">
+                                                                    <Setter Property="Background" Value="{StaticResource WtAmberSoft}" />
+                                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource WtAmber}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Under Adjusted">
+                                                                    <Setter Property="Background" Value="{StaticResource WtBlueSoft}" />
+                                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource WtBlue}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Direction Mismatch">
+                                                                    <Setter Property="Background" Value="{StaticResource WtRedSoft}" />
+                                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource WtRed}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Basis Pending">
+                                                                    <Setter Property="Background" Value="{StaticResource WtBlueSoft}" />
+                                                                    <Setter Property="TextElement.Foreground" Value="{StaticResource WtBlue}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                </Border>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="RECOMMENDATION" Width="330" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock FontSize="11.5" Foreground="{StaticResource WtMuted}"
+                                                           TextWrapping="Wrap" MaxWidth="300" TextAlignment="Left">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="{Binding Note}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsPending}" Value="True">
+                                                                    <Setter Property="Text" Value="{Binding PendingText}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="ACTIONS" Width="130" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Content="Edit" Style="{StaticResource WtMiniBtn}" Margin="0,0,4,0"
+                                                            Command="{Binding DataContext.EditRowCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Content="Delete" Style="{StaticResource WtMiniBtnDanger}"
+                                                            Command="{Binding DataContext.DeleteRowCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                            CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+
+                <!-- Notice (web .notice) -->
+                <Border Style="{StaticResource WtNotice}">
+                    <StackPanel>
+                        <TextBlock FontSize="12.5" Foreground="#4A3A1E" TextWrapping="Wrap">
+                            <Run FontFamily="Georgia" Text="Note, 09-Sep — " />
+                            <Run Text="Rs 3,623 is included as the latest actual freight rate. Its exact HSD revision-basis date has not been supplied, so it is marked" />
+                            <Run FontWeight="Bold" Text=" Basis Pending" />
+                            <Run Text=" rather than inventing a comparison period. Fill it in and hit" />
+                            <Run FontWeight="Bold" Text=" Save" />
+                            <Run Text=" on the Calculator tab to fix this automatically." />
+                        </TextBlock>
+                        <TextBlock Text="{Binding SaveStatus}" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{StaticResource WtGreen}" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <controls:LoadingOverlay IsBusy="{Binding IsBusy}" Message="{Binding BusyMessage}" />
+    </Grid>
+</UserControl>

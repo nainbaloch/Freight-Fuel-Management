@@ -1,0 +1,166 @@
+<UserControl x:Class="BGLFreightFuel.Views.Pages.FreightHistoryPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:BGLFreightFuel.Views.Controls">
+    <UserControl.Resources>
+        <Style x:Key="WtGridHeader" TargetType="GridViewColumnHeader">
+            <Setter Property="Background" Value="#F7F8FB" />
+            <Setter Property="Foreground" Value="{StaticResource WtMuted}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="BorderBrush" Value="{StaticResource WtLineStrong}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <Style x:Key="WtRow" TargetType="ListViewItem">
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="BorderBrush" Value="{StaticResource WtLine}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <Style x:Key="WtCellNum" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource WtMono}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="Width" Value="120" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,20">
+            <StackPanel HorizontalAlignment="Stretch">
+                <DockPanel Margin="0,0,0,6">
+                    <Button DockPanel.Dock="Right" Content="Add New Rate" Style="{StaticResource WtBtnPrimary}"
+                            VerticalAlignment="Bottom" Command="{Binding OpenAddFormCommand}" />
+                    <StackPanel>
+                        <TextBlock Text="Freight rate history" Style="{StaticResource WtPageTitle}" />
+                        <TextBlock Style="{StaticResource WtPageSub}"
+                                   Text="Date-wise actual rate supplied by management, plus anything saved from the Calculator" />
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock Text="{Binding SaveStatus}" FontSize="12" FontWeight="SemiBold"
+                           Foreground="{StaticResource WtGreen}" Margin="0,0,0,8"
+                           Style="{StaticResource HideWhenEmpty}" />
+                <TextBlock Text="{Binding StatusMessage}" FontSize="11.5"
+                           Foreground="{StaticResource WtMuted}" Margin="0,3,0,14" />
+
+                <!-- Add / Edit form card (inline toggle) -->
+                <Border Style="{StaticResource WtCard}" Margin="0,0,0,14"
+                        Visibility="{Binding IsFormOpen, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" Content="Cancel" Style="{StaticResource WtMiniBtn}"
+                                    Command="{Binding CancelFormCommand}" />
+                            <TextBlock Text="{Binding FormTitle}" FontSize="13" FontWeight="Bold"
+                                       Foreground="{StaticResource WtNavy}" />
+                        </DockPanel>
+                        <UniformGrid Columns="4">
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="Effective date" Style="{StaticResource WtFormLabel}" />
+                                <DatePicker SelectedDate="{Binding FormDate}" Style="{StaticResource WtDatePicker}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="Market / Local Freight (Rs/T)" Style="{StaticResource WtFormLabel}" />
+                                <TextBox Text="{Binding FormMarket, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="Retail Freight (Rs/T)" Style="{StaticResource WtFormLabel}" />
+                                <TextBox Text="{Binding FormRetail, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Total (auto: Market + Retail)" Style="{StaticResource WtFormLabel}" />
+                                <TextBlock Text="{Binding FormTotalDisplay}" FontSize="14" FontWeight="Bold"
+                                           FontFamily="{StaticResource WtMono}" Foreground="{StaticResource WtGreen}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </UniformGrid>
+                        <TextBlock Text="Remarks / Note (optional - announcement text)"
+                                   Style="{StaticResource WtFormLabel}" Margin="0,10,0,4" />
+                        <TextBox Text="{Binding FormRemarks, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
+                        <TextBlock Text="{Binding FormError}" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{StaticResource WtRed}" Margin="0,8,0,0"
+                                   Style="{StaticResource HideWhenEmpty}" />
+                        <Button Content="Save Rate" Style="{StaticResource WtBtnPrimary}"
+                                Command="{Binding SaveFormCommand}" HorizontalAlignment="Left" Margin="0,12,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource WtCard}" Padding="0">
+                    <ListView ItemsSource="{Binding Rows}" ItemContainerStyle="{StaticResource WtRow}"
+                              BorderThickness="0" MaxHeight="640">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="EFFECTIVE DATE" DisplayMemberBinding="{Binding Date}" Width="130" HeaderContainerStyle="{StaticResource WtGridHeader}" />
+                                <GridViewColumn Header="OLD FREIGHT" Width="130" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding OldFreight}" Style="{StaticResource WtCellNum}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="NEW FREIGHT" Width="130" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding NewFreight}" Style="{StaticResource WtCellNum}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="CHANGE RS" Width="130" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Width="100" TextAlignment="Right" FontFamily="{StaticResource WtMono}" FontSize="12"
+                                                       Text="{Binding ChangeRs}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource WtNum}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding ChangeNegative}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource WtRed}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding ChangeNegative}" Value="False">
+                                                                <Setter Property="Foreground" Value="{StaticResource WtGreen}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="CHANGE %" Width="110" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding ChangePct}" Style="{StaticResource WtCellNum}" Width="90" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="SOURCE / NOTE" Width="420" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Note}" FontSize="11.5"
+                                                           Foreground="{StaticResource WtMuted}" TextWrapping="Wrap" MaxWidth="400" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="ACTIONS" Width="150" HeaderContainerStyle="{StaticResource WtGridHeader}">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Content="Edit" Style="{StaticResource WtMiniBtn}" Margin="0,0,4,0"
+                                                            Command="{Binding DataContext.OpenEditFormCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Content="Delete" Style="{StaticResource WtMiniBtnDanger}"
+                                                            Command="{Binding DataContext.DeleteRowCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                            CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <controls:LoadingOverlay IsBusy="{Binding IsBusy}" Message="{Binding BusyMessage}" />
+    </Grid>
+</UserControl>
