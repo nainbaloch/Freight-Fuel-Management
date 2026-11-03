@@ -39,11 +39,26 @@ public class FreightImpactService : IFreightImpactService
 
     private readonly IDailyImpactReader _daily;
     private readonly IFreightCalculator _calculator;
+    private readonly IDatabaseService _database;
 
-    public FreightImpactService(IDailyImpactReader daily, IFreightCalculator calculator)
+    public FreightImpactService(IDailyImpactReader daily, IFreightCalculator calculator, IDatabaseService database)
     {
         _daily = daily;
         _calculator = calculator;
+        _database = database;
+    }
+
+    /// <summary>Us date par lagoo implemented freight rate (freight_rates ka era total) —
+    /// reference PDF jaisa: actual = Ton x era rate (3,564/3,623/3,703 periods).</summary>
+    private double EraRate(DateOnly date)
+    {
+        using var conn = _database.CreateConnection();
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT total_freight FROM freight_rates WHERE deleted_at IS NULL AND total_freight IS NOT NULL AND effective_date <= @d ORDER BY effective_date DESC LIMIT 1";
+        cmd.Parameters.AddWithValue("@d", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        var v = cmd.ExecuteScalar();
+        return v is not null and not DBNull ? Convert.ToDouble(v) : 0;
     }
 
     // =====================================================================
@@ -108,7 +123,9 @@ public class FreightImpactService : IFreightImpactService
                     freight = c;
             }
 
-            if (truck > 0 && qty > 0 && date > 0 && freight > 0)
+            // Freight column OPTIONAL hai — user ki asal Excel (vehicle, Ton, Date) me
+            // freight nahi hota; actual freight = Ton x us date ka era rate (DB se).
+            if (truck > 0 && qty > 0 && date > 0)
             {
                 header = new HeaderMap(r, truck, qty, date, freight);
                 return true;
@@ -134,19 +151,21 @@ public class FreightImpactService : IFreightImpactService
             var cTruck = sheet.Cell(r, h.Truck);
             var cQty = sheet.Cell(r, h.Qty);
             var cDate = sheet.Cell(r, h.Date);
-            var cFreight = sheet.Cell(r, h.Freight);
+            var cFreight = h.Freight > 0 ? sheet.Cell(r, h.Freight) : null;
 
-            if (cTruck.IsEmpty() && cQty.IsEmpty() && cDate.IsEmpty() && cFreight.IsEmpty())
+            if (cTruck.IsEmpty() && cQty.IsEmpty() && cDate.IsEmpty() && (cFreight is null || cFreight.IsEmpty()))
             {
                 continue; // bilkul khali row — count nahi hoti
             }
 
             read++;
             var truck = cTruck.GetString().Trim();
+            double freightVal = 0;
+            var hasFreight = cFreight is not null && TryNumber(cFreight, out freightVal) && freightVal > 0;
             if (truck.Length == 0
                 || !TryNumber(cQty, out var qty) || qty < 0
                 || !TryDate(cDate, out var date)
-                || !TryNumber(cFreight, out var freight) || freight <= 0)
+                || (cFreight is not null && !hasFreight))
             {
                 skippedRows.Add(r);
                 continue;
@@ -154,6 +173,7 @@ public class FreightImpactService : IFreightImpactService
 
             if (qty == 0) zeroQty++;
 
+            var freight = hasFreight ? freightVal : 0; // 0 = era rate se compute hoga (Build me)
             var key = string.Create(CultureInfo.InvariantCulture, $"{truck.ToUpperInvariant()}|{qty}|{date:yyyyMMdd}|{freight}");
             if (!seen.Add(key)) duplicates++;
 
@@ -273,6 +293,7 @@ public class FreightImpactService : IFreightImpactService
         // Market/Retail actual alag tabhi nikalta hai jab Excel ka Freight approved current total (3,703) hi ho —
         // warna split invent karna padta, jo hum nahi karte.
         var split = monthRows.Count > 0
+            && monthRows.All(r => r.Freight > 0)
             && Math.Abs(settings.MarketRate + settings.RetailRate - settings.CurrentTotal) < 0.005
             && monthRows.All(r => Math.Abs(r.Freight - settings.CurrentTotal) < 0.005);
 
@@ -281,7 +302,7 @@ public class FreightImpactService : IFreightImpactService
         {
             var trips = group.Select(r => r.Truck.Trim().ToUpperInvariant()).Distinct().Count();
             var tons = group.Sum(r => r.Qty);
-            var actual = group.Sum(r => r.Qty * r.Freight);
+            var actual = group.Sum(r => r.Qty * (r.Freight > 0 ? r.Freight : EraRate(r.Date)));
 
             var hsd = hsdLookup(group.Key);
             double? marketRate = null, retailRate = null, marketExpected = null, retailExpected = null;

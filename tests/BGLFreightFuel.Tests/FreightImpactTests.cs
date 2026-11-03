@@ -121,7 +121,7 @@ public class FreightImpactTests : IDisposable
     private FreightImpactService CreateService()
     {
         var calculator = new FreightCalculator();
-        return new FreightImpactService(new DailyImpactReader(_db, calculator), calculator);
+        return new FreightImpactService(new DailyImpactReader(_db, calculator), calculator, _db);
     }
 
     private FreightImpactReport BuildSampleReport(out FreightImpactImport import)
