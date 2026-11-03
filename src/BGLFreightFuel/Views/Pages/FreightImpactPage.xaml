@@ -26,7 +26,7 @@
                                 Style="{StaticResource WtBtnPrimary}" />
                         <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" Margin="0,8,0,0"
                                    FontSize="11.5" Foreground="{StaticResource WtMuted}" />
-                        <TextBlock Text="Columns: Truck #, Qty, TLA DateTime, Freight. Excel file ko program sirf padhta hai, badalta nahi."
+                        <TextBlock Text="Zaroori: Qty (Ton) + Date. Freight bhi dein to actual usi se. Truck # optional. Excel sirf padhi jati hai, badalti nahi."
                                    TextWrapping="Wrap" Margin="0,6,0,0" FontSize="10.5"
                                    Foreground="{StaticResource WtFaint}" />
                     </StackPanel>

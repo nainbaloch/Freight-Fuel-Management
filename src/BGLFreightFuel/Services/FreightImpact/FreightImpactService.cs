@@ -123,9 +123,9 @@ public class FreightImpactService : IFreightImpactService
                     freight = c;
             }
 
-            // Freight column OPTIONAL hai — user ki asal Excel (vehicle, Ton, Date) me
-            // freight nahi hota; actual freight = Ton x us date ka era rate (DB se).
-            if (truck > 0 && qty > 0 && date > 0)
+            // Format (user-approved): Qty (Ton) + Date ZAROORI. Truck # optional.
+            // Freight column ho to per-row actual usi se (lazmi), warna era rate se (DB).
+            if (qty > 0 && date > 0 && (truck > 0 || freight > 0))
             {
                 header = new HeaderMap(r, truck, qty, date, freight);
                 return true;
@@ -160,12 +160,12 @@ public class FreightImpactService : IFreightImpactService
 
             read++;
             var truck = cTruck.GetString().Trim();
+            if (truck.Length == 0) truck = "Trip-" + r.ToString(CultureInfo.InvariantCulture); // Truck # optional
             double freightVal = 0;
             var hasFreight = cFreight is not null && TryNumber(cFreight, out freightVal) && freightVal > 0;
-            if (truck.Length == 0
-                || !TryNumber(cQty, out var qty) || qty < 0
+            if (!TryNumber(cQty, out var qty) || qty < 0
                 || !TryDate(cDate, out var date)
-                || (cFreight is not null && !hasFreight))
+                || (cFreight is not null && !hasFreight)) // Freight column ho to har row me lazmi
             {
                 skippedRows.Add(r);
                 continue;
