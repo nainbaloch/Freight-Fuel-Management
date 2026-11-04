@@ -67,27 +67,10 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 2. EXCEL IMPORT -->
-                <Border Style="{StaticResource WtCard}" Margin="0,14,0,12">
-                    <StackPanel>
-                        <TextBlock Text="2. EXCEL IMPORT" Style="{StaticResource WtCardTitle}" />
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="&#x1F4E5;" Command="{Binding ImportCommand}"
-                                    Style="{StaticResource WtBtnPrimary}" Width="44" Height="36" FontSize="16"
-                                    ToolTip="Excel file import karein (Qty + Date zaroori, Truck # optional)" />
-                            <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" Margin="10,0,0,0"
-                                       VerticalAlignment="Center" FontSize="11.5" Foreground="{StaticResource WtMuted}" />
-                        </StackPanel>
-                        <TextBlock Text="Zaroori: Qty (Ton) + Date. Freight bhi dein to actual usi se. Truck # optional. Excel sirf padhi jati hai, badalti nahi."
-                                   TextWrapping="Wrap" Margin="0,6,0,0" FontSize="10.5"
-                                   Foreground="{StaticResource WtFaint}" />
-                    </StackPanel>
-                </Border>
-
                 <!-- 2. Data checks -->
                 <Border Style="{StaticResource WtCard}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="3. DATA CHECKS" Style="{StaticResource WtCardTitle}" />
+                        <TextBlock Text="2. DATA CHECKS" Style="{StaticResource WtCardTitle}" />
                         <ItemsControl ItemsSource="{Binding ImportNotes}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -102,7 +85,7 @@
                 <!-- 3. Report settings -->
                 <Border Style="{StaticResource WtCard}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="4. REPORT" Style="{StaticResource WtCardTitle}" />
+                        <TextBlock Text="3. REPORT" Style="{StaticResource WtCardTitle}" />
 
                         <TextBlock Text="Mahina" Style="{StaticResource WtFormLabel}" />
                         <ComboBox ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth}"
@@ -122,28 +105,28 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 4. Print -->
-                <Border Style="{StaticResource WtCard}" Margin="0,0,0,0">
-                    <StackPanel>
-                        <TextBlock Text="5. PRINT" Style="{StaticResource WtCardTitle}" />
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="&#x1F5A8;" Command="{Binding PrintCommand}"
-                                    IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtnPrimary}"
-                                    Width="44" Height="36" FontSize="16" ToolTip="Print karein" />
-                            <Button Content="&#x1F4C4;" Command="{Binding SavePdfCommand}"
-                                    IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtn}"
-                                    Width="44" Height="36" FontSize="16" Margin="8,0,0,0" ToolTip="Save as PDF" />
-                        </StackPanel>
-                        <TextBlock Text="Save as PDF: Windows ki Save As window me file ka naam aur jagah chunein."
-                                   TextWrapping="Wrap" Margin="0,8,0,0" FontSize="10.5"
-                                   Foreground="{StaticResource WtFaint}" />
-                    </StackPanel>
-                </Border>
             </StackPanel>
         </ScrollViewer>
 
         <!-- ===== Right: live preview (same document jo print hota hai) ===== -->
         <DockPanel Grid.Column="1">
+            <!-- Toolbar: software style — Import / Print / Save PDF icons preview ke upar -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource WtCard}" Padding="10,7" Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="&#x1F4E5;" Command="{Binding ImportCommand}"
+                            Style="{StaticResource WtBtnPrimary}" Width="40" Height="34" FontSize="15"
+                            ToolTip="Excel file import karein (Qty + Date zaroori, Truck # optional)" />
+                    <Button Content="&#x1F5A8;" Command="{Binding PrintCommand}"
+                            IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtn}"
+                            Width="40" Height="34" FontSize="15" Margin="8,0,0,0" ToolTip="Print karein" />
+                    <Button Content="&#x1F4C4;" Command="{Binding SavePdfCommand}"
+                            IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtn}"
+                            Width="40" Height="34" FontSize="15" Margin="8,0,0,0" ToolTip="Save as PDF" />
+                    <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" Margin="12,0,0,0"
+                               VerticalAlignment="Center" FontSize="11.5" Foreground="{StaticResource WtMuted}" />
+                </StackPanel>
+            </Border>
+
             <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" TextWrapping="Wrap"
                        FontSize="11.5" Foreground="{StaticResource WtMuted}" Margin="2,8,0,0" />
 
@@ -156,7 +139,7 @@
                                               HorizontalScrollBarVisibility="Auto"
                                               VerticalScrollBarVisibility="Auto"
                                               Background="{StaticResource WtBg}" />
-                    <TextBlock Text="Excel file import karein — yahan report ka preview aayega."
+                    <TextBlock Text="Tonnage add karein ya Excel import karein — yahan report ka preview aayega."
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                FontSize="14" Foreground="{StaticResource WtFaint}"
                                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
