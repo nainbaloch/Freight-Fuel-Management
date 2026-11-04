@@ -17,8 +17,9 @@ public enum FreightImpactPageSize { A4Landscape, A3Landscape }
 
 public interface IFreightImpactPrintService
 {
-    /// <summary>Approved Daywise PDF look ka FlowDocument — screen preview aur print dono isi se.</summary>
-    FlowDocument Build(FreightImpactReport report, FreightImpactLayout layout, FreightImpactPageSize pageSize);
+    /// <summary>Approved Daywise PDF look ka FlowDocument — screen preview aur print dono isi se.
+    /// showTrips = false ho to PDF me TRIPS column/card nahi aata (trips optional display).</summary>
+    FlowDocument Build(FreightImpactReport report, FreightImpactLayout layout, FreightImpactPageSize pageSize, bool showTrips = true);
 }
 
 /// <summary>
@@ -27,8 +28,8 @@ public interface IFreightImpactPrintService
 /// </summary>
 public class FreightImpactPrintService : IFreightImpactPrintService
 {
-    public FlowDocument Build(FreightImpactReport report, FreightImpactLayout layout, FreightImpactPageSize pageSize) =>
-        new DocumentBuilder(report, layout, pageSize).Build();
+    public FlowDocument Build(FreightImpactReport report, FreightImpactLayout layout, FreightImpactPageSize pageSize, bool showTrips = true) =>
+        new DocumentBuilder(report, layout, pageSize, showTrips).Build();
 
     private sealed class DocumentBuilder
     {
@@ -59,14 +60,16 @@ public class FreightImpactPrintService : IFreightImpactPrintService
 
         private readonly FreightImpactReport _report;
         private readonly bool _split;
+        private readonly bool _trips;
         private readonly double _width;
         private readonly double _height;
         private readonly double _k;
         private readonly CalculationSettings _settings = CalculationSettings.ApprovedDefaults;
 
-        public DocumentBuilder(FreightImpactReport report, FreightImpactLayout layout, FreightImpactPageSize pageSize)
+        public DocumentBuilder(FreightImpactReport report, FreightImpactLayout layout, FreightImpactPageSize pageSize, bool showTrips)
         {
             _report = report;
+            _trips = showTrips;
             _split = layout == FreightImpactLayout.MarketRetailSplit && report.SplitAvailable;
             (_width, _height) = pageSize == FreightImpactPageSize.A3Landscape
                 ? (1587.0, 1122.0)   // 420 x 297 mm @96dpi
@@ -152,8 +155,8 @@ public class FreightImpactPrintService : IFreightImpactPrintService
         private Paragraph Spacer(double points) => new() { FontSize = 1, Margin = new Thickness(0, F(points), 0, 0) };
 
         private string TotalLine() =>
-            $"MONTHLY TOTAL:  {_report.Trips} Trips | {N0(_report.Tons)} MT | Actual Rs {N0(_report.ActualAmount)} | " +
-            $"Expected Rs {N0(_report.ExpectedAmount)} | Difference Rs {Diff(_report.Difference)}";
+            $"MONTHLY TOTAL:  {(_trips ? $"{_report.Trips} Trips | " : "")}{N0(_report.Tons)} MT | " +
+            $"Actual Rs {N0(_report.ActualAmount)} | Expected Rs {N0(_report.ExpectedAmount)} | Difference Rs {Diff(_report.Difference)}";
 
         // ------------------------------------------------------------------
         // Header + KPI
@@ -222,7 +225,9 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             var items = new List<Kpi>();
             if (_split)
             {
-                items.Add(new Kpi("TRIPS / TONNAGE (MT)", $"{_report.Trips} / {N0(_report.Tons)}", null));
+                items.Add(_trips
+                    ? new Kpi("TRIPS / TONNAGE (MT)", $"{_report.Trips} / {N0(_report.Tons)}", null)
+                    : new Kpi("TONNAGE (MT)", N0(_report.Tons), null));
                 items.Add(new Kpi("ACTUAL FREIGHT (Rs)", N0(_report.ActualAmount), null));
                 items.Add(new Kpi("EXPECTED FREIGHT (Rs)", N0(_report.ExpectedAmount), null));
                 items.Add(new Kpi("MARKET DIFFERENCE (Rs)", Diff(_report.MarketDifference), _report.MarketDifference));
@@ -231,7 +236,7 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             }
             else
             {
-                items.Add(new Kpi("TOTAL TRIPS", _report.Trips.ToString(Inv), null));
+                if (_trips) items.Add(new Kpi("TOTAL TRIPS", _report.Trips.ToString(Inv), null));
                 items.Add(new Kpi("TOTAL TONNAGE (MT)", N0(_report.Tons), null));
                 items.Add(new Kpi("ACTUAL FREIGHT (Rs)", N0(_report.ActualAmount), null));
                 items.Add(new Kpi("EXPECTED FREIGHT (Rs)", N0(_report.ExpectedAmount), null));
@@ -284,7 +289,9 @@ public class FreightImpactPrintService : IFreightImpactPrintService
 
         private Table BuildPeriodSummary()
         {
-            var heads = new[] { "DATE RANGE", "RATE / TON", "TRIPS", "TONNAGE", "ACTUAL FREIGHT", "EXPECTED FREIGHT", "DIFFERENCE" };
+            var heads = _trips
+                ? new[] { "DATE RANGE", "RATE / TON", "TRIPS", "TONNAGE", "ACTUAL FREIGHT", "EXPECTED FREIGHT", "DIFFERENCE" }
+                : new[] { "DATE RANGE", "RATE / TON", "TONNAGE", "ACTUAL FREIGHT", "EXPECTED FREIGHT", "DIFFERENCE" };
             var table = new Table { CellSpacing = 0 };
             for (var i = 0; i < heads.Length; i++)
             {
@@ -311,21 +318,14 @@ public class FreightImpactPrintService : IFreightImpactPrintService
 
         private TableRow SummaryRow(string first, bool total)
         {
-            var values = new[]
-            {
-                first,
-                total ? "—" : N0(_report.ActualRate),
-                _report.Trips.ToString(Inv),
-                N0(_report.Tons),
-                N0(_report.ActualAmount),
-                N0(_report.ExpectedAmount),
-                Diff(_report.Difference),
-            };
+            var values = new List<string> { first, total ? "—" : N0(_report.ActualRate) };
+            if (_trips) values.Add(_report.Trips.ToString(Inv));
+            values.AddRange(new[] { N0(_report.Tons), N0(_report.ActualAmount), N0(_report.ExpectedAmount), Diff(_report.Difference) });
 
             var row = new TableRow();
-            for (var i = 0; i < values.Length; i++)
+            for (var i = 0; i < values.Count; i++)
             {
-                var isDiff = i == 6;
+                var isDiff = i == values.Count - 1;
                 row.Cells.Add(Cell(values[i], 12.5, i == 0 ? TextAlignment.Left : TextAlignment.Right,
                     bold: isDiff || total, fg: isDiff ? DiffColor(_report.Difference) : Ink,
                     bg: total ? TotalBackground : null, padV: 6));
@@ -343,15 +343,37 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             var daysInMonth = DateTime.DaysInMonth(_report.Year, _report.Month);
             var byDay = _report.Days.ToDictionary(d => d.Date.Day);
 
+            // Sirf data wale din — khali din ki rows PDF me nahi (jitni entries utna print)
+            var half1Has = Enumerable.Range(1, Math.Min(15, daysInMonth)).Any(byDay.ContainsKey);
+            var half2Has = Enumerable.Range(16, Math.Max(0, daysInMonth - 15)).Any(byDay.ContainsKey);
+
             var wrap = new Table { CellSpacing = F(12) };
-            wrap.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
-            wrap.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
             var group = new TableRowGroup();
             var row = new TableRow();
-            row.Cells.Add(HalfCell(1, Math.Min(15, daysInMonth), byDay));
-            row.Cells.Add(daysInMonth >= 16
-                ? HalfCell(16, daysInMonth, byDay)
-                : new TableCell { Padding = new Thickness(0) });
+
+            if (half1Has && half2Has)
+            {
+                wrap.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+                wrap.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+                row.Cells.Add(HalfCell(1, Math.Min(15, daysInMonth), byDay));
+                row.Cells.Add(HalfCell(16, daysInMonth, byDay));
+            }
+            else if (half1Has)
+            {
+                wrap.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+                row.Cells.Add(HalfCell(1, Math.Min(15, daysInMonth), byDay));
+            }
+            else if (half2Has)
+            {
+                wrap.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+                row.Cells.Add(HalfCell(16, daysInMonth, byDay));
+            }
+            else
+            {
+                wrap.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+                row.Cells.Add(new TableCell { Padding = new Thickness(0) });
+            }
+
             group.Rows.Add(row);
             wrap.RowGroups.Add(group);
             return wrap;
@@ -360,13 +382,20 @@ public class FreightImpactPrintService : IFreightImpactPrintService
         private TableCell HalfCell(int from, int to, Dictionary<int, FreightImpactDay> byDay)
         {
             var cell = new TableCell { Padding = new Thickness(0) };
-            cell.Blocks.Add(new Paragraph(new Run($"DAYS {from}–{to}"))
+
+            // Sirf data wale din (jitni entries utni rows)
+            var present = Enumerable.Range(from, to - from + 1).Where(byDay.ContainsKey).ToList();
+            var heading = present.Count > 0 ? $"DAYS {present[0]}–{present[present.Count - 1]}" : "DAYS";
+            cell.Blocks.Add(new Paragraph(new Run(heading))
             {
                 FontSize = F(19), FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, F(5)), TextAlignment = TextAlignment.Center,
             });
 
-            var heads = new[] { "DATE", "TRIPS", "TON", "SELL / T", "ACTUAL (Rs)", "EXPECTED / T", "EXPECTED (Rs)", "DIFF. (Rs)" };
-            var weights = new[] { 8.0, 8, 8, 10, 17, 13, 19, 17 };
+            var headsAll = new[] { "DATE", "TRIPS", "TON", "SELL / T", "ACTUAL (Rs)", "EXPECTED / T", "EXPECTED (Rs)", "DIFF. (Rs)" };
+            var weightsAll = new[] { 8.0, 8, 8, 10, 17, 13, 19, 17 };
+            var skipTrips = _trips ? -1 : 1; // TRIPS index 1 — toggle off par hata do
+            var heads = headsAll.Where((_, i) => i != skipTrips).ToArray();
+            var weights = weightsAll.Where((_, i) => i != skipTrips).ToArray();
 
             var table = new Table { CellSpacing = 0 };
             foreach (var w in weights)
@@ -383,20 +412,14 @@ public class FreightImpactPrintService : IFreightImpactPrintService
 
             rows.Rows.Add(headRow);
 
-            for (var day = from; day <= to; day++)
+            foreach (var day in present)
             {
-                var zebra = (day - from) % 2 == 1 ? EvenRow : (Color?)null;
+                var zebra = present.IndexOf(day) % 2 == 1 ? EvenRow : (Color?)null;
                 var r = new TableRow();
-                if (!byDay.TryGetValue(day, out var d))
-                {
-                    r.Cells.Add(Cell(day.ToString(Inv), 13, TextAlignment.Left, bold: true, fg: DateBlue, bg: zebra));
-                    for (var i = 1; i < heads.Length; i++) r.Cells.Add(Cell(string.Empty, 12, TextAlignment.Right, bg: zebra));
-                    rows.Rows.Add(r);
-                    continue;
-                }
+                byDay.TryGetValue(day, out var d);
 
                 r.Cells.Add(Cell(day.ToString(Inv), 13, TextAlignment.Left, bold: true, fg: DateBlue, bg: zebra));
-                r.Cells.Add(Cell(d.Trips.ToString(Inv), 12, TextAlignment.Right, bg: zebra));
+                if (_trips) r.Cells.Add(Cell(d.Trips.ToString(Inv), 12, TextAlignment.Right, bg: zebra));
                 r.Cells.Add(Cell(N0(d.Tons), 12, TextAlignment.Right, bg: zebra));
                 r.Cells.Add(Cell(N0(d.ActualRate), 12, TextAlignment.Right, bg: zebra));
                 r.Cells.Add(Cell(N0(d.ActualAmount), 12, TextAlignment.Right, bg: zebra));
@@ -420,8 +443,9 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             var daysInMonth = DateTime.DaysInMonth(_report.Year, _report.Month);
             var byDay = _report.Days.ToDictionary(d => d.Date.Day);
 
-            // DATE, TRIPS, TON, HSD | (ACTUAL, EXPECTED/T, EXPECTED, DIFF) x 3
-            var weights = new List<double> { 4.2, 4.2, 4.6, 5.6 };
+            // DATE, (TRIPS), TON, HSD | (ACTUAL, EXPECTED/T, EXPECTED, DIFF) x 3
+            var baseCols = _trips ? new List<double> { 4.2, 4.2, 4.6, 5.6 } : new List<double> { 4.2, 4.6, 5.6 };
+            var weights = new List<double>(baseCols);
             for (var g = 0; g < 3; g++)
             {
                 weights.AddRange(new[] { 7.6, 6.4, 7.6, 6.2 });
@@ -435,20 +459,19 @@ public class FreightImpactPrintService : IFreightImpactPrintService
 
             var rows = new TableRowGroup();
 
+            var leadSpan = _trips ? 4 : 3;
             var groupRow = new TableRow();
-            groupRow.Cells.Add(Cell(string.Empty, 11, TextAlignment.Center, bold: true, fg: Colors.White, bg: Ink, span: 4, padV: 3.5));
+            groupRow.Cells.Add(Cell(string.Empty, 11, TextAlignment.Center, bold: true, fg: Colors.White, bg: Ink, span: leadSpan, padV: 3.5));
             groupRow.Cells.Add(Cell("MARKET FREIGHT  (base Rs 3,128)", 12, TextAlignment.Center, bold: true, fg: Colors.White, bg: ThBackground, span: 4, padV: 3.5));
             groupRow.Cells.Add(Cell("RETAIL FREIGHT  (base Rs 500, actual Rs 575)", 12, TextAlignment.Center, bold: true, fg: Colors.White, bg: Amber, span: 4, padV: 3.5));
             groupRow.Cells.Add(Cell("COMBINED", 12, TextAlignment.Center, bold: true, fg: Colors.White, bg: Ink, span: 4, padV: 3.5));
             rows.Rows.Add(groupRow);
 
-            var heads = new[]
-            {
-                "DATE", "TRIPS", "TON", "HSD Rs/L",
-                "ACTUAL (Rs)", "EXPECTED / T", "EXPECTED (Rs)", "DIFF. (Rs)",
-                "ACTUAL (Rs)", "EXPECTED / T", "EXPECTED (Rs)", "DIFF. (Rs)",
-                "ACTUAL (Rs)", "EXPECTED / T", "EXPECTED (Rs)", "DIFF. (Rs)",
-            };
+            var headsAll = new List<string> { "DATE", "TRIPS", "TON", "HSD Rs/L" };
+            if (!_trips) headsAll.RemoveAt(1);
+            var heads = headsAll
+                .Concat(Enumerable.Repeat(new[] { "ACTUAL (Rs)", "EXPECTED / T", "EXPECTED (Rs)", "DIFF. (Rs)" }, 3).SelectMany(x => x))
+                .ToArray();
             var headRow = new TableRow();
             for (var i = 0; i < heads.Length; i++)
             {
@@ -458,20 +481,14 @@ public class FreightImpactPrintService : IFreightImpactPrintService
 
             rows.Rows.Add(headRow);
 
-            for (var day = 1; day <= daysInMonth; day++)
+            foreach (var day in byDay.Keys.OrderBy(k => k))
             {
                 var zebra = day % 2 == 0 ? EvenRow : (Color?)null;
                 var r = new TableRow();
+                byDay.TryGetValue(day, out var d);
                 r.Cells.Add(Cell(day.ToString(Inv), 11.5, TextAlignment.Left, bold: true, fg: DateBlue, bg: zebra, padV: 3.2));
 
-                if (!byDay.TryGetValue(day, out var d))
-                {
-                    for (var i = 1; i < heads.Length; i++) r.Cells.Add(Cell(string.Empty, 11, TextAlignment.Right, bg: zebra, padV: 3.2));
-                    rows.Rows.Add(r);
-                    continue;
-                }
-
-                r.Cells.Add(Cell(d.Trips.ToString(Inv), 11, TextAlignment.Right, bg: zebra, padV: 3.2));
+                if (_trips) r.Cells.Add(Cell(d.Trips.ToString(Inv), 11, TextAlignment.Right, bg: zebra, padV: 3.2));
                 r.Cells.Add(Cell(N0(d.Tons), 11, TextAlignment.Right, bg: zebra, padV: 3.2));
                 r.Cells.Add(Cell(d.Hsd is double h ? h.ToString("N2", Inv) : "—", 11, TextAlignment.Right, bg: zebra, padV: 3.2));
 
@@ -497,7 +514,7 @@ public class FreightImpactPrintService : IFreightImpactPrintService
 
             var total = new TableRow();
             total.Cells.Add(Cell("TOTAL", 11.5, TextAlignment.Left, bold: true, bg: TotalBackground, padV: 4));
-            total.Cells.Add(Cell(_report.Trips.ToString(Inv), 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
+            if (_trips) total.Cells.Add(Cell(_report.Trips.ToString(Inv), 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
             total.Cells.Add(Cell(N0(_report.Tons), 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
             total.Cells.Add(Cell(weightedHsd is double wh ? wh.ToString("N2", Inv) : string.Empty, 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
             AddTotal(total, _report.MarketActual, _report.MarketExpected, _report.MarketDifference);

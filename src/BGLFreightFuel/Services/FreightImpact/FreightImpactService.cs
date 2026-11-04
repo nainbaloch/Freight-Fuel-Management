@@ -21,6 +21,9 @@ public interface IFreightImpactService
     /// <summary>Manual rozana entry save (upsert by date — ek date = ek entry).</summary>
     void SaveDayEntry(DateOnly date, double tons, int? trips);
 
+    /// <summary>Existing entry ko id se update karo (date bhi badal sakti hai).</summary>
+    void UpdateDayEntry(long id, DateOnly date, double tons, int? trips);
+
     /// <summary>Manual entry soft-delete.</summary>
     void DeleteDayEntry(long id);
 
@@ -147,6 +150,33 @@ public class FreightImpactService : IFreightImpactService
         }
 
         tx.Commit();
+    }
+
+    public void UpdateDayEntry(long id, DateOnly date, double tons, int? trips)
+    {
+        var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+        using var conn = _database.CreateConnection();
+        conn.Open();
+
+        // Doosri entry isi date par ho to date shift reject (khamoshi se merge nahi karte)
+        using (var chk = conn.CreateCommand())
+        {
+            chk.CommandText = "SELECT id FROM freight_impact_days WHERE deleted_at IS NULL AND entry_date = @d";
+            chk.Parameters.AddWithValue("@d", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            if (chk.ExecuteScalar() is long other && other != id)
+            {
+                throw new InvalidOperationException("Is date par pehle se ek entry maujood hai — usay delete karein ya doosri date chunein.");
+            }
+        }
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE freight_impact_days SET entry_date = @d, tons = @t, trips = @tr, updated_at = @now, version = version + 1 WHERE id = @id";
+        cmd.Parameters.AddWithValue("@d", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("@t", tons);
+        cmd.Parameters.AddWithValue("@tr", trips.HasValue ? trips.Value : DBNull.Value);
+        cmd.Parameters.AddWithValue("@now", now);
+        cmd.Parameters.AddWithValue("@id", id);
+        cmd.ExecuteNonQuery();
     }
 
     public void DeleteDayEntry(long id)

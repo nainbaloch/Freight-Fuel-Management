@@ -323,11 +323,29 @@ public class FreightImpactTests : IDisposable
         text.Should().Contain("EXPECTED FREIGHT (Rs)");
         text.Should().Contain("TOTAL DIFFERENCE (Rs)");
         text.Should().Contain("FREIGHT RATE PERIOD SUMMARY");
-        text.Should().Contain("DAYS 1–15");
-        text.Should().Contain("DAYS 16–31");
+        // Sirf data wale din: sample me 3 din hain, isliye heading DAYS 1–3 — khali 16–31 nahi
+        text.Should().Contain("DAYS 1–5");
+        text.Should().NotContain("DAYS 16");
         text.Should().Contain("MONTHLY TOTAL:  5 Trips | 190 MT | Actual Rs 703,570 | Expected Rs 582,315 | Difference Rs 8,350");
         text.Should().Contain("3,758.77", "1-Oct ka Expected / T");
         text.Should().Contain("HSD rate database me nahi", "5-Oct ka rate missing — note dikhna chahiye");
+    }
+
+    [Fact]
+    public void Print_Hides_Trips_When_Toggle_Off()
+    {
+        var report = BuildSampleReport(out _);
+
+        var doc = new FreightImpactPrintService().Build(report, FreightImpactLayout.Combined, FreightImpactPageSize.A4Landscape, showTrips: false);
+
+        var text = FlattenText(doc);
+        text.Should().NotContain("TOTAL TRIPS");
+        text.Should().NotContain("TRIPS");
+        text.Should().NotContain("5 Trips");
+        text.Should().Contain("MONTHLY TOTAL:  190 MT");
+        // Baki sab mehfooz rahe
+        text.Should().Contain("TOTAL TONNAGE (MT)");
+        text.Should().Contain("TOTAL DIFFERENCE (Rs)");
     }
 
     [Fact]

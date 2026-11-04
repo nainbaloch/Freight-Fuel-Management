@@ -32,15 +32,18 @@
                                 <TextBox Text="{Binding EntryTons, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
                             </StackPanel>
                             <StackPanel>
-                                <CheckBox Content="Trips" IsChecked="{Binding EntryTripsEnabled}"
-                                          FontSize="12" FontWeight="SemiBold" Margin="0,2,0,4" />
+                                <TextBlock Text="Trips" Style="{StaticResource WtFormLabel}" />
                                 <TextBox Text="{Binding EntryTrips, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}"
-                                         IsEnabled="{Binding EntryTripsEnabled}"
-                                         ToolTip="Trips likhna hai to tick karein" />
+                                         ToolTip="Optional — PDF me tabhi dikhti hain jab REPORT me 'Trips dikhao' tick ho" />
                             </StackPanel>
                         </UniformGrid>
-                        <Button Content="Save Tonnage" Style="{StaticResource WtBtnPrimary}"
-                                Command="{Binding SaveEntryCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="{Binding EntrySaveLabel}" Style="{StaticResource WtBtnPrimary}"
+                                    Command="{Binding SaveEntryCommand}" />
+                            <Button Content="Cancel edit" Style="{StaticResource WtBtn}" Margin="8,0,0,0"
+                                    Command="{Binding CancelEditCommand}"
+                                    Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
                         <TextBlock Text="{Binding EntryError}" FontSize="12" FontWeight="SemiBold"
                                    Foreground="{StaticResource WtRed}" Margin="0,8,0,0"
                                    Style="{StaticResource HideWhenEmpty}" />
@@ -49,15 +52,20 @@
                         <ListView ItemsSource="{Binding SavedEntries}" BorderThickness="0" MaxHeight="180">
                             <ListView.View>
                                 <GridView>
-                                    <GridViewColumn Header="Date" DisplayMemberBinding="{Binding Date}" Width="110" />
-                                    <GridViewColumn Header="Ton (MT)" DisplayMemberBinding="{Binding Tons}" Width="100" />
-                                    <GridViewColumn Header="Trips" DisplayMemberBinding="{Binding Trips}" Width="70" />
-                                    <GridViewColumn Header="" Width="80">
+                                    <GridViewColumn Header="Date" DisplayMemberBinding="{Binding Date}" Width="92" />
+                                    <GridViewColumn Header="Ton (MT)" DisplayMemberBinding="{Binding Tons}" Width="78" />
+                                    <GridViewColumn Header="Trips" DisplayMemberBinding="{Binding Trips}" Width="52" />
+                                    <GridViewColumn Header="" Width="92">
                                         <GridViewColumn.CellTemplate>
                                             <DataTemplate>
-                                                <Button Content="Delete" FontSize="11" Padding="4,2" Cursor="Hand"
-                                                        Command="{Binding DataContext.DeleteEntryCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
-                                                        CommandParameter="{Binding}" />
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Content="Edit" FontSize="11" Padding="4,2" Cursor="Hand" Margin="0,0,4,0"
+                                                            Command="{Binding DataContext.EditEntryCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Content="Delete" FontSize="11" Padding="4,2" Cursor="Hand"
+                                                            Command="{Binding DataContext.DeleteEntryCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                            CommandParameter="{Binding}" />
+                                                </StackPanel>
                                             </DataTemplate>
                                         </GridViewColumn.CellTemplate>
                                     </GridViewColumn>
@@ -67,30 +75,18 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 2. Data checks -->
+                <!-- 2. Report settings -->
                 <Border Style="{StaticResource WtCard}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="2. DATA CHECKS" Style="{StaticResource WtCardTitle}" />
-                        <ItemsControl ItemsSource="{Binding ImportNotes}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="11.5"
-                                               Foreground="{StaticResource WtInk}" Margin="0,0,0,5" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
-
-                <!-- 3. Report settings -->
-                <Border Style="{StaticResource WtCard}" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="3. REPORT" Style="{StaticResource WtCardTitle}" />
+                        <TextBlock Text="2. REPORT" Style="{StaticResource WtCardTitle}" />
 
                         <TextBlock Text="Mahina" Style="{StaticResource WtFormLabel}" />
                         <ComboBox ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth}"
                                   DisplayMemberPath="Label" Style="{StaticResource WtCombo}"
                                   IsEnabled="{Binding HasReport}" Margin="0,3,0,10" />
+
+                        <CheckBox Content="Trips dikhao (PDF me)" IsChecked="{Binding ShowTrips}"
+                                  FontSize="12.5" Margin="0,0,0,10" />
 
                         <CheckBox Content="Market / Retail alag alag dikhao" IsChecked="{Binding ShowSplit}"
                                   IsEnabled="{Binding SplitAvailable}" FontSize="12.5" Margin="0,0,0,10" />
@@ -101,7 +97,7 @@
                                   Margin="0,3,0,10" />
 
                         <TextBlock Text="Preview zoom" Style="{StaticResource WtFormLabel}" />
-                        <Slider Minimum="30" Maximum="120" Value="{Binding ZoomPercent}" Margin="0,3,0,0" />
+                        <Slider Minimum="30" Maximum="200" Value="{Binding ZoomPercent}" Margin="0,3,0,0" />
                     </StackPanel>
                 </Border>
 

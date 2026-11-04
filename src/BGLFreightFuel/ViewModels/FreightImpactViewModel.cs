@@ -49,7 +49,7 @@ public partial class FreightImpactViewModel : ViewModelBase
     [ObservableProperty] private string _busyMessage = "Working...";
     [ObservableProperty] private string _statusMessage = "Rozana tonnage Add Tonnage se likhein — ya Excel import karein (Truck #, Qty, TLA DateTime, Freight)";
     [ObservableProperty] private string _fileName = "Koi file import nahi hui";
-    [ObservableProperty] private double _zoomPercent = 62;
+    [ObservableProperty] private double _zoomPercent = 100;
     [ObservableProperty] private bool _showSplit;
     [ObservableProperty] private string _selectedPageSize = PageSizeChoices[0];
     [ObservableProperty] private FreightImpactMonth? _selectedMonth;
@@ -59,8 +59,21 @@ public partial class FreightImpactViewModel : ViewModelBase
     [ObservableProperty] private string _entryTons = "";
     [ObservableProperty] private string _entryTrips = "";
     [ObservableProperty] private string _entryError = "";
-    // Trips optional hai — tick on hone par hi trips field active/save hoti hai
-    [ObservableProperty] private bool _entryTripsEnabled;
+    // Trips PDF me tabhi dikhti hain jab ye tick ho (trips data phir bhi save hota hai)
+    [ObservableProperty] private bool _showTrips;
+
+    partial void OnShowTripsChanged(bool value) => RefreshPreview();
+
+    // Edit mode: saved entry ke Edit par form bharta hai, Save ki jagah Update
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditing))]
+    private long? _entryEditId;
+
+    public bool IsEditing => EntryEditId.HasValue;
+
+    [ObservableProperty] private string _entrySaveLabel = "Save Tonnage";
+
+    partial void OnEntryEditIdChanged(long? value) => EntrySaveLabel = value.HasValue ? "Update Tonnage" : "Save Tonnage";
 
     public ObservableCollection<SavedEntryRowVm> SavedEntries { get; } = new();
 
@@ -70,6 +83,10 @@ public partial class FreightImpactViewModel : ViewModelBase
         public string Date { get; init; } = "";
         public string Tons { get; init; } = "";
         public string Trips { get; init; } = "—";
+        // Edit ke liye raw values (form me load hote hain)
+        public DateOnly RawDate { get; init; }
+        public double RawTons { get; init; }
+        public int? RawTrips { get; init; }
     }
 
     private static double? ParseNumF(string? text) =>
@@ -82,23 +99,31 @@ public partial class FreightImpactViewModel : ViewModelBase
         if (EntryDate is null) { EntryError = "Date zaroori hai."; return; }
         var tons = ParseNumF(EntryTons);
         if (tons is null || tons <= 0) { EntryError = "Ton (MT) valid positive number honi chahiye."; return; }
-        var trips = EntryTripsEnabled ? ParseNumF(EntryTrips) : null;
-        if (EntryTripsEnabled && trips is null)
-        {
-            EntryError = "Trips tick hai to valid number likhein (ya tick hata dein).";
-            return;
-        }
+        var trips = ParseNumF(EntryTrips);
         IsBusy = true;
         BusyMessage = "Saving tonnage entry...";
         try
         {
             var date = DateOnly.FromDateTime(EntryDate.Value);
-            await Task.Run(() => _service.SaveDayEntry(date, tons.Value, trips.HasValue ? (int?)Convert.ToInt32(trips.Value) : null));
+            var tripVal = trips.HasValue ? (int?)Convert.ToInt32(trips.Value) : null;
+            if (EntryEditId.HasValue)
+            {
+                var editId = EntryEditId.Value;
+                await Task.Run(() => _service.UpdateDayEntry(editId, date, tons.Value, tripVal));
+                EntryEditId = null;
+                EntryDate = null;
+            }
+            else
+            {
+                await Task.Run(() => _service.SaveDayEntry(date, tons.Value, tripVal));
+            }
             EntryTons = "";
             EntryTrips = "";
             await LoadSavedAsync();
             await RefreshMonthsAsync(date);
-            StatusMessage = $"{date:dd-MMM-yyyy} ki tonnage save ho gayi — neeche report me shamil";
+            StatusMessage = EntryEditId.HasValue
+                ? $"{date:dd-MMM-yyyy} ki entry update ho gayi"
+                : $"{date:dd-MMM-yyyy} ki tonnage save ho gayi — neeche report me shamil";
         }
         catch (Exception ex)
         {
@@ -108,9 +133,25 @@ public partial class FreightImpactViewModel : ViewModelBase
         finally { IsBusy = false; }
     }
 
-    partial void OnEntryTripsEnabledChanged(bool value)
+    [RelayCommand]
+    private void EditEntry(SavedEntryRowVm row)
     {
-        if (!value) EntryTrips = "";
+        EntryEditId = row.Id;
+        EntryDate = row.RawDate.ToDateTime(TimeOnly.MinValue);
+        EntryTons = row.RawTons.ToString("0.##", CultureInfo.InvariantCulture);
+        EntryTrips = row.RawTrips.HasValue ? row.RawTrips.Value.ToString(CultureInfo.InvariantCulture) : "";
+        EntryError = "";
+        StatusMessage = $"{row.Date} ki entry edit ho rahi hai — badal kar Update Tonnage dabayein";
+    }
+
+    [RelayCommand]
+    private void CancelEdit()
+    {
+        EntryEditId = null;
+        EntryDate = null;
+        EntryTons = "";
+        EntryTrips = "";
+        EntryError = "";
     }
 
     [RelayCommand]
@@ -127,6 +168,9 @@ public partial class FreightImpactViewModel : ViewModelBase
                     Date = sv.Date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture),
                     Tons = sv.Tons.ToString("N0", CultureInfo.InvariantCulture),
                     Trips = sv.Trips.HasValue ? sv.Trips.Value.ToString(CultureInfo.InvariantCulture) : "—",
+                    RawDate = sv.Date,
+                    RawTons = sv.Tons,
+                    RawTrips = sv.Trips,
                 });
         }
         catch (Exception ex) { _errorLog.Error("Freight Impact saved entries load", ex); }
@@ -281,7 +325,7 @@ public partial class FreightImpactViewModel : ViewModelBase
         try
         {
             // Naya document: preview wala document viewer me hai, usay print ke liye touch nahi karte.
-            var document = _print.Build(Report, Layout, PageSize);
+            var document = _print.Build(Report, Layout, PageSize, ShowTrips);
             var title = $"BGL Freight Impact {Report.MonthLabel}";
             var sent = _printer(document, title, saveAsPdf, PageSize);
             StatusMessage = !sent
@@ -403,6 +447,6 @@ public partial class FreightImpactViewModel : ViewModelBase
 
     private void RefreshPreview()
     {
-        PreviewDocument = Report is null ? null : _print.Build(Report, Layout, PageSize);
+        PreviewDocument = Report is null ? null : _print.Build(Report, Layout, PageSize, ShowTrips);
     }
 }
