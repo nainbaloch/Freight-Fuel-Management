@@ -76,6 +76,7 @@ public partial class App : Application
                 services.AddSingleton<FreightImpactPrintService>();
                 services.AddSingleton<FreightImpactViewModel>();
                 services.AddSingleton<FreightImpactPage>();
+                services.AddSingleton<VehicleSummaryPage>();
                 services.AddSingleton<RevisionReviewViewModel>();
                 services.AddSingleton<RevisionReviewPage>();
                 services.AddSingleton<DailyImpactExcelViewModel>();
@@ -95,6 +96,7 @@ public partial class App : Application
                     "Freight Recommendation" => sp.GetRequiredService<RevisionReviewPage>(),
                     "Daily Impact" => sp.GetRequiredService<DailyImpactSheetPage>(),
                     "Freight Impact" => sp.GetRequiredService<FreightImpactPage>(),
+                    "Vehicle Summary" => sp.GetRequiredService<VehicleSummaryPage>(),
                     "Reports" => sp.GetRequiredService<DailyImpactPage>(), // approved report template (4-part docs) — Reports ke under
                     _ => new PlaceholderPage(name),
                 });

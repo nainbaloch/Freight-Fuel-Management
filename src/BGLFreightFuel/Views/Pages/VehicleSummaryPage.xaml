@@ -1,0 +1,122 @@
+<UserControl x:Class="BGLFreightFuel.Views.Pages.VehicleSummaryPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="FleetNavy" Color="#1F4E79" />
+        <SolidColorBrush x:Key="FleetGold" Color="#E8B23A" />
+        <SolidColorBrush x:Key="FleetCream" Color="#F4EAD2" />
+    </UserControl.Resources>
+
+    <Grid Margin="16,12,16,12">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel HorizontalAlignment="Stretch">
+
+                <TextBlock Text="Vehicle Summary" Style="{StaticResource WtPageTitle}" />
+                <TextBlock Style="{StaticResource WtPageSub}"
+                           Text="Aap ki apni fleet — fixed rent contract, fuel aur vehicle capacities" />
+
+                <!-- ===== Note 1: Fixed rent contract ===== -->
+                <Border Background="{StaticResource FleetCream}" BorderBrush="{StaticResource FleetGold}"
+                        BorderThickness="2,0,0,0" CornerRadius="6" Padding="14,10" Margin="0,14,0,6">
+                    <StackPanel>
+                        <TextBlock Text="🚛 OWN FLEET — FIXED RENT CONTRACT" FontSize="11" FontWeight="Bold"
+                                   Foreground="#6B5410" />
+                        <TextBlock Text="13–18 Long Haul Vehicles (aap ki apni)" FontSize="15" FontWeight="Bold"
+                                   Foreground="{StaticResource WtNavy}" Margin="0,4,0,0" />
+                        <TextBlock FontSize="12" Foreground="{StaticResource WtInk}" TextWrapping="Wrap" Margin="0,4,0,0">
+                            <Run Text="Rent: " /><Run FontWeight="Bold" Text="Rs 500,000/mahina per vehicle — FIXED" />
+                            <Run Text=" (mahine ke din chahe jitne hon — 28 ya 31)" />
+                        </TextBlock>
+                        <TextBlock FontSize="12" Foreground="{StaticResource WtInk}" TextWrapping="Wrap" Margin="0,4,0,0">
+                            <Run Text="Per-din rent (30-din mahina): " /><Run FontWeight="SemiBold" Text="≈ Rs 16,667/vehicle/din" />
+                        </TextBlock>
+                        <TextBlock FontSize="12" Foreground="{StaticResource WtInk}" TextWrapping="Wrap" Margin="0,6,0,0">
+                            <Run Text="Route: " /><Run FontWeight="SemiBold" Text="Faisalabad Warehouse → MLCF Plant Mianwali → wapis Faisalabad Warehouse" />
+                        </TextBlock>
+                        <TextBlock FontSize="12" Foreground="{StaticResource WtInk}" TextWrapping="Wrap" Margin="0,4,0,0">
+                            <Run Text="Route expense: " /><Run Text="jitna bhi ho — mil jata hai (reimbursed)" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== Note 2: Fuel ===== -->
+                <Border Background="{StaticResource FleetCream}" BorderBrush="{StaticResource FleetGold}"
+                        BorderThickness="2,0,0,0" CornerRadius="6" Padding="14,10" Margin="0,6,0,14">
+                    <StackPanel>
+                        <TextBlock Text="⛽ FUEL — HAR TRIP" FontSize="11" FontWeight="Bold"
+                                   Foreground="#6B5410" />
+                        <TextBlock Text="245 Litre per trip (diya jata hai)" FontSize="15" FontWeight="Bold"
+                                   Foreground="{StaticResource WtNavy}" Margin="0,4,0,0" />
+                        <TextBlock FontSize="12" Foreground="{StaticResource WtInk}" TextWrapping="Wrap" Margin="0,4,0,0">
+                            <Run Text="Average: " /><Run FontWeight="Bold" Text="2.5 km/litre" />
+                            <Run Text="   →   Round trip: " /><Run FontWeight="Bold" Text="245 × 2.5 = 612 km" />
+                            <Run Text="   (one-way ≈ 306 km)" />
+                        </TextBlock>
+                        <TextBlock FontSize="11" Foreground="{StaticResource WtMuted}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="Diesel rate: database se auto-sync (PSO) — Fuel / Diesel menu me maujooda rate dekhein." />
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== Vehicle capacities table ===== -->
+                <Border Background="White" BorderBrush="{StaticResource WtLineStrong}" BorderThickness="1"
+                        CornerRadius="6" Padding="0">
+                    <StackPanel>
+                        <TextBlock Text="VEHICLE CAPACITIES — CEMENT (1 bag = 50 kg → 1 ton = 20 bags)"
+                                   FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource WtNavy}"
+                                   Margin="14,12,14,8" />
+                        <Grid Margin="10,4,10,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="160" /><ColumnDefinition Width="160" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                                <RowDefinition Height="30" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Vehicle Capacity" FontSize="11.5" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Left" Margin="10,0,10,0" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="Cement Bags" FontSize="11.5" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Right" Margin="10,0,10,0" />
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="Weight (Ton)" FontSize="11.5" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Right" Margin="10,0,10,0" />
+                            <Border Grid.Row="1" Grid.ColumnSpan="3" Background="White" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="10 Ton" FontSize="12" Foreground="#0F172A" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="200" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="10" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <Border Grid.Row="2" Grid.ColumnSpan="3" Background="#F1F5F9" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="20 Ton" FontSize="12" Foreground="#0F172A" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="400" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="2" Grid.Column="2" Text="20" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <Border Grid.Row="3" Grid.ColumnSpan="3" Background="White" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="35 Ton" FontSize="12" Foreground="#0F172A" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="700" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="3" Grid.Column="2" Text="35" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <Border Grid.Row="4" Grid.ColumnSpan="3" Background="#F1F5F9" />
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="60 Ton" FontSize="12" Foreground="#0F172A" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="1,200" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="4" Grid.Column="2" Text="60" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <Border Grid.Row="5" Grid.ColumnSpan="3" Background="White" />
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="70 Ton" FontSize="12" Foreground="#0F172A" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="1,400" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="5" Grid.Column="2" Text="70" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <Border Grid.Row="6" Grid.ColumnSpan="3" Background="#F1F5F9" />
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="80 Ton" FontSize="12" Foreground="#0F172A" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="1,600" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="6" Grid.Column="2" Text="80" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <Border Grid.Row="7" Grid.ColumnSpan="3" Background="White" />
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="100 Ton" FontSize="12" Foreground="#0F172A" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="7" Grid.Column="1" Text="2,000" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="7" Grid.Column="2" Text="100" FontSize="12" HorizontalAlignment="Right" Margin="10,0,10,0" VerticalAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock FontSize="11" Foreground="{StaticResource WtMuted}" Margin="4,10,0,4"
+                           Text="Aap ki apni 13–18 long haul vehicles — is ke alawa market vehicles bhi fleet me shamil ho sakte hain (Type: BGL / Market)." />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
