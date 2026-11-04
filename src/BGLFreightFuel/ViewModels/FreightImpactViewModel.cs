@@ -53,6 +53,86 @@ public partial class FreightImpactViewModel : ViewModelBase
     [ObservableProperty] private string _selectedPageSize = PageSizeChoices[0];
     [ObservableProperty] private FreightImpactMonth? _selectedMonth;
     [ObservableProperty] private FlowDocument? _previewDocument;
+    // ----- Add Tonnage form (rozana manual entry — DB freight_impact_days me save) -----
+    [ObservableProperty] private DateTime? _entryDate;
+    [ObservableProperty] private string _entryTons = "";
+    [ObservableProperty] private string _entryTrips = "";
+    [ObservableProperty] private string _entryError = "";
+
+    public ObservableCollection<SavedEntryRowVm> SavedEntries { get; } = new();
+
+    public sealed class SavedEntryRowVm
+    {
+        public long Id { get; init; }
+        public string Date { get; init; } = "";
+        public string Tons { get; init; } = "";
+        public string Trips { get; init; } = "—";
+    }
+
+    private static double? ParseNumF(string? text) =>
+        double.TryParse((text ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+
+    [RelayCommand]
+    private async Task SaveEntryAsync()
+    {
+        EntryError = "";
+        if (EntryDate is null) { EntryError = "Date zaroori hai."; return; }
+        var tons = ParseNumF(EntryTons);
+        if (tons is null || tons <= 0) { EntryError = "Ton (MT) valid positive number honi chahiye."; return; }
+        var trips = ParseNumF(EntryTrips);
+        IsBusy = true;
+        BusyMessage = "Saving tonnage entry...";
+        try
+        {
+            var date = DateOnly.FromDateTime(EntryDate.Value);
+            await Task.Run(() => _service.SaveDayEntry(date, tons.Value, trips.HasValue ? (int?)Convert.ToInt32(trips.Value) : null));
+            EntryTons = "";
+            EntryTrips = "";
+            await LoadSavedAsync();
+            StatusMessage = "Tonnage entry save ho gayi — report me shamil";
+        }
+        catch (Exception ex)
+        {
+            _errorLog.Error("Freight Impact save entry", ex);
+            EntryError = "Save fail hua: " + ex.Message;
+        }
+        finally { IsBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task LoadSavedAsync()
+    {
+        try
+        {
+            var saved = await Task.Run(() => _service.GetSavedEntries());
+            SavedEntries.Clear();
+            foreach (var sv in saved.OrderByDescending(e => e.Date))
+                SavedEntries.Add(new SavedEntryRowVm
+                {
+                    Id = sv.Id,
+                    Date = sv.Date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture),
+                    Tons = sv.Tons.ToString("N0", CultureInfo.InvariantCulture),
+                    Trips = sv.Trips.HasValue ? sv.Trips.Value.ToString(CultureInfo.InvariantCulture) : "—",
+                });
+        }
+        catch (Exception ex) { _errorLog.Error("Freight Impact saved entries load", ex); }
+    }
+
+    [RelayCommand]
+    private async Task DeleteEntryAsync(SavedEntryRowVm row)
+    {
+        try
+        {
+            await Task.Run(() => _service.DeleteDayEntry(row.Id));
+            await LoadSavedAsync();
+            StatusMessage = "Entry delete ho gayi";
+        }
+        catch (Exception ex)
+        {
+            _errorLog.Error("Freight Impact delete entry", ex);
+            StatusMessage = "Delete fail hua — details error_log.txt me";
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasReport))]

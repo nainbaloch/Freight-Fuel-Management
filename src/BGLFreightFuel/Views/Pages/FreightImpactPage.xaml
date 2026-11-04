@@ -18,10 +18,56 @@
                 <TextBlock Style="{StaticResource WtPageSub}" TextWrapping="Wrap"
                            Text="Excel import karein — PDF jaisa daywise report banta hai, wahi print hota hai." />
 
-                <!-- 1. Import -->
+                <!-- 1. ADD TONNAGE (rozana manual entry) -->
                 <Border Style="{StaticResource WtCard}" Margin="0,14,0,12">
                     <StackPanel>
-                        <TextBlock Text="1. EXCEL IMPORT" Style="{StaticResource WtCardTitle}" />
+                        <TextBlock Text="1. ADD TONNAGE" Style="{StaticResource WtCardTitle}" />
+                        <UniformGrid Columns="3">
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="Date" Style="{StaticResource WtFormLabel}" />
+                                <DatePicker SelectedDate="{Binding EntryDate}" Style="{StaticResource WtDatePicker}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="Ton (MT)" Style="{StaticResource WtFormLabel}" />
+                                <TextBox Text="{Binding EntryTons, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="Trips (optional)" Style="{StaticResource WtFormLabel}" />
+                                <TextBox Text="{Binding EntryTrips, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
+                            </StackPanel>
+                        </UniformGrid>
+                        <Button Content="Save Tonnage" Style="{StaticResource WtBtnPrimary}"
+                                Command="{Binding SaveEntryCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                        <TextBlock Text="{Binding EntryError}" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{StaticResource WtRed}" Margin="0,8,0,0"
+                                   Style="{StaticResource HideWhenEmpty}" />
+                        <TextBlock Text="SAVED ENTRIES" FontSize="11" FontWeight="Bold"
+                                   Foreground="{StaticResource WtMuted}" Margin="0,12,0,6" />
+                        <ListView ItemsSource="{Binding SavedEntries}" BorderThickness="0" MaxHeight="180">
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="Date" DisplayMemberBinding="{Binding Date}" Width="110" />
+                                    <GridViewColumn Header="Ton (MT)" DisplayMemberBinding="{Binding Tons}" Width="100" />
+                                    <GridViewColumn Header="Trips" DisplayMemberBinding="{Binding Trips}" Width="70" />
+                                    <GridViewColumn Header="" Width="80">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="Delete" FontSize="11" Padding="4,2" Cursor="Hand"
+                                                        Command="{Binding DataContext.DeleteEntryCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                </GridView>
+                            </ListView.View>
+                        </ListView>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. EXCEL IMPORT -->
+                <Border Style="{StaticResource WtCard}" Margin="0,14,0,12">
+                    <StackPanel>
+                        <TextBlock Text="2. EXCEL IMPORT" Style="{StaticResource WtCardTitle}" />
                         <Button Content="&#x1F4E5;  Import Excel..." Command="{Binding ImportCommand}"
                                 Style="{StaticResource WtBtnPrimary}" />
                         <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" Margin="0,8,0,0"
@@ -35,7 +81,7 @@
                 <!-- 2. Data checks -->
                 <Border Style="{StaticResource WtCard}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="2. DATA CHECKS" Style="{StaticResource WtCardTitle}" />
+                        <TextBlock Text="3. DATA CHECKS" Style="{StaticResource WtCardTitle}" />
                         <ItemsControl ItemsSource="{Binding ImportNotes}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -50,7 +96,7 @@
                 <!-- 3. Report settings -->
                 <Border Style="{StaticResource WtCard}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="3. REPORT" Style="{StaticResource WtCardTitle}" />
+                        <TextBlock Text="4. REPORT" Style="{StaticResource WtCardTitle}" />
 
                         <TextBlock Text="Mahina" Style="{StaticResource WtFormLabel}" />
                         <ComboBox ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth}"
@@ -73,7 +119,7 @@
                 <!-- 4. Print -->
                 <Border Style="{StaticResource WtCard}" Margin="0,0,0,0">
                     <StackPanel>
-                        <TextBlock Text="4. PRINT" Style="{StaticResource WtCardTitle}" />
+                        <TextBlock Text="5. PRINT" Style="{StaticResource WtCardTitle}" />
                         <Button Content="&#x1F5A8;  Print" Command="{Binding PrintCommand}"
                                 IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtnPrimary}" />
                         <Button Content="&#x1F4C4;  Save as PDF" Command="{Binding SavePdfCommand}"

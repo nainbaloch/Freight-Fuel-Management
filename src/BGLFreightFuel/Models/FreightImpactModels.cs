@@ -155,3 +155,12 @@ public sealed class FreightImpactReport
     public IReadOnlyList<DateOnly> MissingHsdDates =>
         Days.Where(d => d.Hsd is null).Select(d => d.Date).ToList();
 }
+
+/// <summary>Freight Impact ki manual rozana entry (DB freight_impact_days se).</summary>
+public sealed class FreightImpactSavedEntry
+{
+    public long Id { get; init; }
+    public DateOnly Date { get; init; }
+    public double Tons { get; init; }
+    public int? Trips { get; init; }
+}

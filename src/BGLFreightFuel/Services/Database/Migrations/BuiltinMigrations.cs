@@ -11,6 +11,7 @@ public static class BuiltinMigrations
         new M001_InitialSchema(),
         new M002_ImportTraceability(),
         new M004_PsoSyncIntegrity(),
+        new M005_FreightImpactDays(),
     };
 }
 
