@@ -47,8 +47,8 @@ public partial class FreightImpactViewModel : ViewModelBase
 
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _busyMessage = "Working...";
-    [ObservableProperty] private string _statusMessage = "Rozana tonnage Add Tonnage se likhein — ya Excel import karein (Truck #, Qty, TLA DateTime, Freight)";
-    [ObservableProperty] private string _fileName = "Koi file import nahi hui";
+    [ObservableProperty] private string _statusMessage = "Enter daily tonnage via Add Tonnage — or import an Excel file (Truck #, Qty, TLA DateTime, Freight)";
+    [ObservableProperty] private string _fileName = "No file imported";
     [ObservableProperty] private double _zoomPercent = 100;
     [ObservableProperty] private bool _showSplit;
     [ObservableProperty] private string _selectedPageSize = PageSizeChoices[0];
@@ -96,9 +96,9 @@ public partial class FreightImpactViewModel : ViewModelBase
     private async Task SaveEntryAsync()
     {
         EntryError = "";
-        if (EntryDate is null) { EntryError = "Date zaroori hai."; return; }
+        if (EntryDate is null) { EntryError = "Date is required."; return; }
         var tons = ParseNumF(EntryTons);
-        if (tons is null || tons <= 0) { EntryError = "Ton (MT) valid positive number honi chahiye."; return; }
+        if (tons is null || tons <= 0) { EntryError = "Ton (MT) must be a valid positive number."; return; }
         var trips = ParseNumF(EntryTrips);
         IsBusy = true;
         BusyMessage = "Saving tonnage entry...";
@@ -122,13 +122,13 @@ public partial class FreightImpactViewModel : ViewModelBase
             await LoadSavedAsync();
             await RefreshMonthsAsync(date);
             StatusMessage = EntryEditId.HasValue
-                ? $"{date:dd-MMM-yyyy} ki entry update ho gayi"
-                : $"{date:dd-MMM-yyyy} ki tonnage save ho gayi — neeche report me shamil";
+                ? $"{date:dd-MMM-yyyy} entry updated"
+                : $"{date:dd-MMM-yyyy} tonnage saved — included in the report below";
         }
         catch (Exception ex)
         {
             _errorLog.Error("Freight Impact save entry", ex);
-            EntryError = "Save fail hua: " + ex.Message;
+            EntryError = "Save failed: " + ex.Message;
         }
         finally { IsBusy = false; }
     }
@@ -141,7 +141,7 @@ public partial class FreightImpactViewModel : ViewModelBase
         EntryTons = row.RawTons.ToString("0.##", CultureInfo.InvariantCulture);
         EntryTrips = row.RawTrips.HasValue ? row.RawTrips.Value.ToString(CultureInfo.InvariantCulture) : "";
         EntryError = "";
-        StatusMessage = $"{row.Date} ki entry edit ho rahi hai — badal kar Update Tonnage dabayein";
+        StatusMessage = $"Editing {row.Date} entry — change the values and click Update Tonnage";
     }
 
     [RelayCommand]
@@ -183,12 +183,12 @@ public partial class FreightImpactViewModel : ViewModelBase
         {
             await Task.Run(() => _service.DeleteDayEntry(row.Id));
             await LoadSavedAsync();
-            StatusMessage = "Entry delete ho gayi";
+            StatusMessage = "Entry deleted";
         }
         catch (Exception ex)
         {
             _errorLog.Error("Freight Impact delete entry", ex);
-            StatusMessage = "Delete fail hua — details error_log.txt me";
+            StatusMessage = "Delete failed — details in error_log.txt";
         }
     }
 
@@ -268,8 +268,8 @@ public partial class FreightImpactViewModel : ViewModelBase
                 Report = null;
                 PreviewDocument = null;
                 Months.Clear();
-                StatusMessage = "Import failed — " + (import.Error ?? "data nahi mila");
-                ImportNotes.Add(import.Error ?? "Data nahi mila.");
+                StatusMessage = "Import failed — " + (import.Error ?? "no data found");
+                ImportNotes.Add(import.Error ?? "No data found.");
                 _errorLog.Error("Freight Impact import", new InvalidOperationException(import.Error ?? "unknown"));
                 return;
             }
@@ -289,8 +289,8 @@ public partial class FreightImpactViewModel : ViewModelBase
                 _populating = false;
             }
 
-            ImportNotes.Add($"{import.RowsRead} rows padhi — {import.Rows.Count} valid, {import.RowsSkipped} skip.");
-            ImportNotes.Add($"{months.Count} mahina(e) file me: {string.Join(", ", months.Select(m => $"{m.Label}"))}");
+            ImportNotes.Add($"{import.RowsRead} rows read — {import.Rows.Count} valid, {import.RowsSkipped} skipped.");
+            ImportNotes.Add($"{months.Count} month(s) in file: {string.Join(", ", months.Select(m => $"{m.Label}"))}");
             foreach (var warning in import.Warnings) ImportNotes.Add("⚠ " + warning);
 
             BusyMessage = "Calculating freight impact...";
@@ -318,7 +318,7 @@ public partial class FreightImpactViewModel : ViewModelBase
     {
         if (Report is null)
         {
-            StatusMessage = "Pehle Excel file import karein";
+            StatusMessage = "Import an Excel file first";
             return;
         }
 
@@ -329,10 +329,10 @@ public partial class FreightImpactViewModel : ViewModelBase
             var title = $"BGL Freight Impact {Report.MonthLabel}";
             var sent = _printer(document, title, saveAsPdf, PageSize);
             StatusMessage = !sent
-                ? "Print cancel / PDF printer nahi mila"
+                ? "Print cancelled / PDF printer not found"
                 : saveAsPdf
-                    ? "PDF ke liye bhej diya — Windows ki Save As window me file ka naam dein"
-                    : "Print job bhej di gayi";
+                    ? "Sent to PDF — choose a file name in the Windows Save As dialog"
+                    : "Print job sent";
         }
         catch (Exception ex)
         {
@@ -385,7 +385,7 @@ public partial class FreightImpactViewModel : ViewModelBase
                    $"Difference Rs {report.Difference.ToString("N0", inv)}";
         if (report.MissingHsdDates.Count > 0)
         {
-            text += $" — ⚠ {report.MissingHsdDates.Count} din ka HSD rate database me nahi (Fuel / Diesel menu me PSO sync / import karein)";
+            text += $" — ⚠ {report.MissingHsdDates.Count} days' HSD rates missing in database (use PSO sync / import in the Fuel / Diesel menu)";
         }
 
         StatusMessage = text;

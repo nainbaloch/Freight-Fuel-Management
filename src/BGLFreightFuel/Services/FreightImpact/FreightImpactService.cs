@@ -97,11 +97,11 @@ public class FreightImpactService : IFreightImpactService
                 }
             }
 
-            return Fail(fileName, "Excel me Truck #, Qty, TLA DateTime (ya Date) aur Freight columns nahi mile.");
+            return Fail(fileName, "Could not find Truck #, Qty, TLA DateTime (or Date) and Freight columns in the Excel file.");
         }
         catch (Exception ex)
         {
-            return Fail(fileName, "Excel file nahi khuli: " + ex.Message);
+            return Fail(fileName, "Could not open the Excel file: " + ex.Message);
         }
     }
 
@@ -165,7 +165,7 @@ public class FreightImpactService : IFreightImpactService
             chk.Parameters.AddWithValue("@d", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             if (chk.ExecuteScalar() is long other && other != id)
             {
-                throw new InvalidOperationException("Is date par pehle se ek entry maujood hai — usay delete karein ya doosri date chunein.");
+                throw new InvalidOperationException("An entry already exists for this date — delete it first or choose another date.");
             }
         }
 
@@ -310,18 +310,18 @@ public class FreightImpactService : IFreightImpactService
         if (skippedRows.Count > 0)
         {
             var sample = string.Join(", ", skippedRows.Take(8));
-            warnings.Add($"{skippedRows.Count} row(s) skip hui (truck / qty / date / freight galat ya khali) — Excel rows: {sample}" +
+            warnings.Add($"{skippedRows.Count} row(s) skipped (truck / qty / date / freight invalid or empty) — Excel rows: {sample}" +
                          (skippedRows.Count > 8 ? " ..." : string.Empty));
         }
 
         if (zeroQty > 0)
         {
-            warnings.Add($"{zeroQty} row(s) me Qty = 0 hai — ye include hain (trip count me aati hain), Excel me check kar lein.");
+            warnings.Add($"{zeroQty} row(s) have Qty = 0 — these are included (they count in trip totals); please verify in Excel.");
         }
 
         if (duplicates > 0)
         {
-            warnings.Add($"{duplicates} row(s) pichli kisi row jaisi bilkul same hain (truck, qty, date, freight) — remove nahi ki gayi; " +
+            warnings.Add($"{duplicates} row(s) are exact duplicates of an earlier row (truck, qty, date, freight) — not removed; " +
                          "agar ye double entry hain to tonnage zyada aayegi.");
         }
 
@@ -334,7 +334,7 @@ public class FreightImpactService : IFreightImpactService
             ZeroQtyRows = zeroQty,
             DuplicateLookingRows = duplicates,
             Warnings = warnings,
-            Error = rows.Count == 0 ? "Excel me ek bhi valid trip row nahi mili." : null,
+            Error = rows.Count == 0 ? "No valid trip row found in the Excel file." : null,
         };
     }
 
@@ -424,10 +424,18 @@ public class FreightImpactService : IFreightImpactService
 
         // Market/Retail actual alag tabhi nikalta hai jab Excel ka Freight approved current total (3,703) hi ho —
         // warna split invent karna padta, jo hum nahi karte.
-        var split = monthRows.Count > 0
+        // Manual entries: actual alag nahi hota, lekin EXPECTED (Market+Retail) engine se banta hai —
+        // split preview allowed (actual columns "—" dikhate hain).
+        var settingsSplitOk = Math.Abs(settings.MarketRate + settings.RetailRate - settings.CurrentTotal) < 0.005;
+        var excelSplitOk = monthRows.Count > 0
             && monthRows.All(r => r.Freight > 0)
-            && Math.Abs(settings.MarketRate + settings.RetailRate - settings.CurrentTotal) < 0.005
             && monthRows.All(r => Math.Abs(r.Freight - settings.CurrentTotal) < 0.005);
+        var manualSplitOk = savedEntries.Any(sv =>
+        {
+            var h = hsdLookup(sv.Date);
+            return h is double hv && hv > 0;
+        });
+        var split = settingsSplitOk && (excelSplitOk || manualSplitOk);
 
         var days = new List<FreightImpactDay>();
         foreach (var group in monthRows.GroupBy(r => r.Date).OrderBy(g => g.Key))

@@ -110,7 +110,7 @@ public class DailyImpactSheetPrintTests : IDisposable
         await vm.LoadCommand.ExecuteAsync(null);
 
         vm.Rows.Should().BeEmpty();
-        vm.StatusMessage.Should().Contain("freight data nahi");
+        vm.StatusMessage.Should().Contain("No freight data in the database");
     }
 
     [Fact]

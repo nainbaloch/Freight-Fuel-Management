@@ -86,7 +86,7 @@ public partial class DailyImpactExcelViewModel : ViewModelBase
         if (report.ReportDate is null || report.Rows.Count == 0)
         {
             ReportDate = "—";
-            StatusMessage = "Database me HSD data nahi hai — Dashboard se approved workbook import karein";
+            StatusMessage = "No HSD data in the database — import the approved workbook from the Dashboard";
             return;
         }
 

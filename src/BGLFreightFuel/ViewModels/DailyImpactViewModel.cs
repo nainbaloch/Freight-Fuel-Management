@@ -123,7 +123,7 @@ public partial class DailyImpactViewModel : ViewModelBase
             NetImpact = "—";
             NetImpactShortfall = false;
             MarketFormula = MarketImpact = RetailFormula = RetailImpact = "—";
-            StatusMessage = "Database me HSD data nahi hai — Dashboard se approved workbook import karein";
+            StatusMessage = "No HSD data in the database — import the approved workbook from the Dashboard";
             return;
         }
 
@@ -171,7 +171,7 @@ public partial class DailyImpactViewModel : ViewModelBase
             });
         }
 
-        StatusMessage = $"{Rows.Count} din ka date-wise impact " +
-                        $"(window {report.WindowDays} — approved Automation Settings B19) — engine se live calculated";
+        StatusMessage = $"Date-wise impact for {Rows.Count} days " +
+                        $"(window {report.WindowDays} — approved Automation Settings B19) — calculated live by the engine";
     }
 }

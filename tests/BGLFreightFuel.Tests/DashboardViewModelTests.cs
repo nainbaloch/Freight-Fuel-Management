@@ -79,7 +79,7 @@ public class DashboardViewModelTests : IDisposable
         vm.IsBusy.Should().BeFalse("load complete hone par busy flag clear ho jata hai");
         vm.Stats.FreightCount.Should().Be(0);
         vm.Stats.HsdCount.Should().Be(0);
-        vm.StatusMessage.Should().Contain("khali");
+        vm.StatusMessage.Should().Contain("Database is empty");
     }
 
     [Fact]

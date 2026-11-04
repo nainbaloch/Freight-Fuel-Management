@@ -184,7 +184,7 @@ public class FreightImpactTests : IDisposable
         var import = CreateService().ReadWorkbook(path);
 
         import.Success.Should().BeFalse();
-        import.Error.Should().Contain("columns nahi mile");
+        import.Error.Should().Contain("Could not find Truck #");
     }
 
     [Fact]
@@ -466,7 +466,7 @@ public class FreightImpactTests : IDisposable
         vm.PrintCommand.Execute(null);
 
         called.Should().BeFalse();
-        vm.StatusMessage.Should().Contain("Pehle Excel");
+        vm.StatusMessage.Should().Contain("Import an Excel file first");
     }
 
     private sealed class FakeErrorLog : IErrorLogService

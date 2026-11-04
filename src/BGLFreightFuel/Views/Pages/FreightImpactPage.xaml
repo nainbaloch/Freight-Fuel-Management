@@ -16,7 +16,7 @@
             <StackPanel>
                 <TextBlock Text="Freight Impact" Style="{StaticResource WtPageTitle}" />
                 <TextBlock Style="{StaticResource WtPageSub}" TextWrapping="Wrap"
-                           Text="Excel import karein — PDF jaisa daywise report banta hai, wahi print hota hai." />
+                           Text="Import an Excel file — a PDF-style daywise report is generated; the same gets printed." />
 
                 <!-- 1. ADD TONNAGE (rozana manual entry) -->
                 <Border Style="{StaticResource WtCard}" Margin="0,14,0,12">
@@ -34,7 +34,7 @@
                             <StackPanel>
                                 <TextBlock Text="Trips" Style="{StaticResource WtFormLabel}" />
                                 <TextBox Text="{Binding EntryTrips, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}"
-                                         ToolTip="Optional — PDF me tabhi dikhti hain jab REPORT me 'Trips dikhao' tick ho" />
+                                         ToolTip="Optional — shows in the PDF only when 'Show trips' is ticked in REPORT" />
                             </StackPanel>
                         </UniformGrid>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
@@ -80,18 +80,18 @@
                     <StackPanel>
                         <TextBlock Text="2. REPORT" Style="{StaticResource WtCardTitle}" />
 
-                        <TextBlock Text="Mahina" Style="{StaticResource WtFormLabel}" />
+                        <TextBlock Text="Month" Style="{StaticResource WtFormLabel}" />
                         <ComboBox ItemsSource="{Binding Months}" SelectedItem="{Binding SelectedMonth}"
                                   DisplayMemberPath="Label" Style="{StaticResource WtCombo}"
                                   IsEnabled="{Binding HasReport}" Margin="0,3,0,10" />
 
-                        <CheckBox Content="Trips dikhao (PDF me)" IsChecked="{Binding ShowTrips}"
+                        <CheckBox Content="Show trips (in PDF)" IsChecked="{Binding ShowTrips}"
                                   FontSize="12.5" Margin="0,0,0,10" />
 
-                        <CheckBox Content="Market / Retail alag alag dikhao" IsChecked="{Binding ShowSplit}"
+                        <CheckBox Content="Show Market / Retail separately" IsChecked="{Binding ShowSplit}"
                                   IsEnabled="{Binding SplitAvailable}" FontSize="12.5" Margin="0,0,0,10" />
 
-                        <TextBlock Text="Kagaz" Style="{StaticResource WtFormLabel}" />
+                        <TextBlock Text="Paper" Style="{StaticResource WtFormLabel}" />
                         <ComboBox ItemsSource="{x:Static vm:FreightImpactViewModel.PageSizeChoices}"
                                   SelectedItem="{Binding SelectedPageSize}" Style="{StaticResource WtCombo}"
                                   Margin="0,3,0,10" />
@@ -111,10 +111,10 @@
                 <StackPanel Orientation="Horizontal">
                     <Button Content="&#x1F4E5;" Command="{Binding ImportCommand}"
                             Style="{StaticResource WtBtnPrimary}" Width="40" Height="34" FontSize="15"
-                            ToolTip="Excel file import karein (Qty + Date zaroori, Truck # optional)" />
+                            ToolTip="Import Excel file (Qty + Date required, Truck # optional)" />
                     <Button Content="&#x1F5A8;" Command="{Binding PrintCommand}"
                             IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtn}"
-                            Width="40" Height="34" FontSize="15" Margin="8,0,0,0" ToolTip="Print karein" />
+                            Width="40" Height="34" FontSize="15" Margin="8,0,0,0" ToolTip="Print" />
                     <Button Content="&#x1F4C4;" Command="{Binding SavePdfCommand}"
                             IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtn}"
                             Width="40" Height="34" FontSize="15" Margin="8,0,0,0" ToolTip="Save as PDF" />
@@ -135,7 +135,7 @@
                                               HorizontalScrollBarVisibility="Auto"
                                               VerticalScrollBarVisibility="Auto"
                                               Background="{StaticResource WtBg}" />
-                    <TextBlock Text="Tonnage add karein ya Excel import karein — yahan report ka preview aayega."
+                    <TextBlock Text="Add tonnage or import an Excel file — the report preview appears here."
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                FontSize="14" Foreground="{StaticResource WtFaint}"
                                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />

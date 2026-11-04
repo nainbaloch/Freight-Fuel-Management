@@ -196,7 +196,7 @@ public class DailyImpactTests : IDisposable
         vm.IsBusy.Should().BeFalse();
         vm.ReportDate.Should().Be("—");
         vm.Rows.Should().BeEmpty();
-        vm.StatusMessage.Should().Contain("HSD data nahi");
+        vm.StatusMessage.Should().Contain("No HSD data in the database");
     }
 
     [Fact]

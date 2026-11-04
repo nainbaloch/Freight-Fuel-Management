@@ -107,7 +107,7 @@ public partial class FreightHistoryViewModel : ViewModelBase
 
             StatusMessage = Rows.Count > 0
                 ? "Date-wise actual rate supplied by management, plus anything saved from the Calculator"
-                : "Data nahi hai — Dashboard se approved workbook import karein";
+                : "No data — import the approved workbook from the Dashboard";
         }
         catch (Exception ex)
         {
@@ -159,7 +159,7 @@ public partial class FreightHistoryViewModel : ViewModelBase
         FormError = "";
         if (FormDate is null)
         {
-            FormError = "Effective date zaroori hai.";
+            FormError = "Effective date is required.";
             return;
         }
 
@@ -167,7 +167,7 @@ public partial class FreightHistoryViewModel : ViewModelBase
         var retail = ParseNum(FormRetail);
         if (market is null || retail is null || market <= 0 || retail <= 0)
         {
-            FormError = "Market aur Retail dono valid positive numbers honi chahiye.";
+            FormError = "Market and Retail must both be valid positive numbers.";
             return;
         }
 
@@ -179,12 +179,12 @@ public partial class FreightHistoryViewModel : ViewModelBase
             if (IsEditMode && _editingId is long id)
             {
                 await Task.Run(() => _writer.UpdateFreightRate(id, date, market.Value, retail.Value, FormRemarks));
-                ShowSaveStatus("Entry update ho gayi ✓");
+                ShowSaveStatus("Entry updated ✓");
             }
             else
             {
                 await Task.Run(() => _writer.AddFreightRate(date, market.Value, retail.Value, FormRemarks));
-                ShowSaveStatus("Naya freight rate add ho gaya ✓");
+                ShowSaveStatus("New freight rate added ✓");
             }
 
             IsFormOpen = false;
@@ -197,7 +197,7 @@ public partial class FreightHistoryViewModel : ViewModelBase
         catch (Exception ex)
         {
             _errorLog.Error("Freight form save", ex);
-            FormError = "Save fail hua — details error_log.txt me";
+            FormError = "Save failed — details in error_log.txt";
         }
         finally
         {
@@ -212,10 +212,10 @@ public partial class FreightHistoryViewModel : ViewModelBase
     {
         // Cross-check popup — Yes/No ke baghair delete nahi hota
         var confirm = System.Windows.MessageBox.Show(
-            "Kya aap waqai ye freight rate DELETE karna chahte hain?\n\n" +
+            "Do you really want to DELETE this freight rate?\n\n" +
             "Date: " + WtFmt.Iso(row.RowDate) + "\n" +
             "Market: " + row.NewFreight + " | Retail: Rs " + row.RetailVal.ToString("N2", CultureInfo.InvariantCulture) + "\n\n" +
-            "Yes = Delete ho jayegi  |  No = Kuch nahi hoga",
+            "Yes = Delete it  |  No = Do nothing",
             "Delete Confirm - Cross Check",
             System.Windows.MessageBoxButton.YesNo,
             System.Windows.MessageBoxImage.Warning);
@@ -230,7 +230,7 @@ public partial class FreightHistoryViewModel : ViewModelBase
         catch (Exception ex)
         {
             _errorLog.Error("Freight delete", ex);
-            ShowSaveStatus("Delete fail hua — details error_log.txt me");
+            ShowSaveStatus("Delete failed — details in error_log.txt");
         }
     }
 
@@ -312,7 +312,7 @@ public partial class HsdHistoryViewModel : ViewModelBase
 
             StatusMessage = Rows.Count > 0
                 ? "Date-wise HSD values — update this daily, independent of any freight change"
-                : "Data nahi hai — Dashboard se approved workbook import karein";
+                : "No data — import the approved workbook from the Dashboard";
         }
         catch (Exception ex)
         {

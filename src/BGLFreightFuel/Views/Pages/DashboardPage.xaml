@@ -166,7 +166,7 @@
                 <Border Style="{StaticResource WtCard}">
                     <StackPanel>
                         <TextBlock Text="APPROVED WORKBOOK IMPORT" Style="{StaticResource WtCardTitle}" />
-                        <TextBlock Text="Master workbook read-only import hoti hai (Freight, HSD Fuel, Daily Impact). Repeat import idempotent hai — duplicates nahi bante; anomalies flagged hote hain."
+                        <TextBlock Text="The master workbook is imported read-only (Freight, HSD Fuel, Daily Impact). Repeat imports are idempotent — no duplicates are created; anomalies are flagged."
                                    FontSize="11.5" Foreground="{StaticResource WtMuted}" TextWrapping="Wrap" Margin="0,0,0,10" />
                         <Button Command="{Binding ImportWorkbookCommand}"
                                 Content="📂 Import Workbook..." HorizontalAlignment="Left" Style="{StaticResource WtBtn}" />

@@ -132,7 +132,7 @@ public partial class DashboardViewModel : ViewModelBase
             UpdateRecommendationPanel(Stats);
             StatusMessage = Stats.FreightCount > 0
                 ? "Dashboard data loaded from local database"
-                : "Database khali hai — approved workbook import karein";
+                : "Database is empty — import the approved workbook from the Dashboard";
         }
         catch (Exception ex)
         {
@@ -175,7 +175,7 @@ public partial class DashboardViewModel : ViewModelBase
             else
             {
                 ImportSummary = $"Import FAILED — {result.Error}";
-                StatusMessage = "Import failed — import_runs me status record hua";
+                StatusMessage = "Import failed — status recorded in import_runs";
                 _errorLog.Error("Dashboard import", new InvalidOperationException(result.Error ?? "unknown"));
             }
 

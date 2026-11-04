@@ -9,7 +9,7 @@
             <StackPanel>
                 <TextBlock Text="{Binding MenuName}" FontSize="20" FontWeight="Bold"
                            Foreground="{StaticResource PrimaryDarkBrush}" />
-                <TextBlock Text="Ye module aane wale steps me functional hoga (calculator UI, reports, email, automation). Core services — database, importer aur calculation engine — already tested aur ready hain."
+                <TextBlock Text="This module will become functional in upcoming steps (calculator UI, reports, email, automation). Core services — database, importer and calculation engine — are already tested and ready."
                            FontSize="13" Foreground="{StaticResource TextMutedBrush}"
                            Margin="0,6,0,0" TextWrapping="Wrap" />
             </StackPanel>

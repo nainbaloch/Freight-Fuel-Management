@@ -140,12 +140,12 @@ public partial class DateWiseImpactViewModel : ViewModelBase
             RebuildAuditRows();
             StatusMessage = _snapshot.Freight.Count > 0
                 ? $"{_snapshot.Freight.Count} freight revisions, {_snapshot.Hsd.Count} HSD rows — formula impact {ImpactPct:0.##}%"
-                : "Data nahi hai — Dashboard se approved workbook import karein";
+                : "No data — import the approved workbook from the Dashboard";
         }
         catch (Exception ex)
         {
             _errorLog.Critical("Date wise Impact load", ex);
-            StatusMessage = "Load failed — details error_log.txt me";
+            StatusMessage = "Load failed — details in error_log.txt";
         }
         finally
         {

@@ -106,7 +106,7 @@ public partial class RevisionReviewViewModel : ViewModelBase
         Rows.Clear();
         if (snapshot.Freight.Count == 0)
         {
-            StatusMessage = "Database me freight data nahi hai — Dashboard se approved workbook import karein";
+            StatusMessage = "No freight data in the database — import the approved workbook from the Dashboard";
             return;
         }
 
