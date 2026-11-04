@@ -29,6 +29,7 @@ public partial class FreightImpactViewModel : ViewModelBase
 
     private FreightImpactImport? _import;
     private bool _populating;
+    private bool _initialized;
 
     public FreightImpactViewModel(
         IFreightImpactService service,
@@ -46,7 +47,7 @@ public partial class FreightImpactViewModel : ViewModelBase
 
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _busyMessage = "Working...";
-    [ObservableProperty] private string _statusMessage = "Excel file import karein (Truck #, Qty, TLA DateTime, Freight)";
+    [ObservableProperty] private string _statusMessage = "Rozana tonnage Add Tonnage se likhein — ya Excel import karein (Truck #, Qty, TLA DateTime, Freight)";
     [ObservableProperty] private string _fileName = "Koi file import nahi hui";
     [ObservableProperty] private double _zoomPercent = 62;
     [ObservableProperty] private bool _showSplit;
@@ -89,7 +90,8 @@ public partial class FreightImpactViewModel : ViewModelBase
             EntryTons = "";
             EntryTrips = "";
             await LoadSavedAsync();
-            StatusMessage = "Tonnage entry save ho gayi — report me shamil";
+            await RefreshMonthsAsync(date);
+            StatusMessage = $"{date:dd-MMM-yyyy} ki tonnage save ho gayi — neeche report me shamil";
         }
         catch (Exception ex)
         {
@@ -173,7 +175,7 @@ public partial class FreightImpactViewModel : ViewModelBase
 
     partial void OnSelectedMonthChanged(FreightImpactMonth? value)
     {
-        if (_populating || value is null || _import is null)
+        if (_populating || value is null)
         {
             return;
         }
@@ -309,13 +311,14 @@ public partial class FreightImpactViewModel : ViewModelBase
 
     private async Task BuildCoreAsync()
     {
-        var import = _import;
         var month = SelectedMonth;
-        if (import is null || month is null)
+        if (month is null)
         {
             return;
         }
 
+        // Excel import ke bagair bhi build hoti hai — sirf manual entries (DB) se report.
+        var import = _import ?? new FreightImpactImport { FileName = "Manual entries" };
         var report = await Task.Run(() => _service.Build(import, month.Year, month.Month));
         Report = report;
         RefreshPreview();
@@ -330,6 +333,60 @@ public partial class FreightImpactViewModel : ViewModelBase
         }
 
         StatusMessage = text;
+    }
+
+    /// <summary>
+    /// Month dropdown = Excel import ke mahine + manual entries ke mahine (dedupe).
+    /// selectDate diya ho to us mahina select karta hai (jo rebuild trigger karta hai),
+    /// warna agar pehle se koi month select hai to wahi rebuild.
+    /// </summary>
+    private async Task RefreshMonthsAsync(DateOnly? selectDate)
+    {
+        var importMonths = _import is null
+            ? Array.Empty<FreightImpactMonth>()
+            : _service.GetMonths(_import);
+        var savedMonths = await Task.Run(() => _service.GetSavedMonths());
+        var combined = importMonths
+            .Concat(savedMonths.Where(sm => !importMonths.Any(im => im.Year == sm.Year && im.Month == sm.Month)))
+            .OrderBy(m => m.Year).ThenBy(m => m.Month)
+            .ToList();
+
+        _populating = true;
+        try
+        {
+            Months.Clear();
+            foreach (var m in combined) Months.Add(m);
+        }
+        finally
+        {
+            _populating = false;
+        }
+
+        var target = selectDate.HasValue
+            ? combined.FirstOrDefault(m => m.Year == selectDate.Value.Year && m.Month == selectDate.Value.Month)
+            : null;
+        // Pehli dafa (koi selection nahi) sab se naya mahina khud select — report foran dikhe
+        if (target is null && SelectedMonth is null && combined.Count > 0)
+        {
+            target = combined.OrderByDescending(m => (m.Year, m.Month)).First();
+        }
+        if (target is not null && (SelectedMonth?.Year != target.Year || SelectedMonth?.Month != target.Month))
+        {
+            SelectedMonth = target; // OnSelectedMonthChanged -> RebuildAsync
+        }
+        else
+        {
+            await RebuildAsync();
+        }
+    }
+
+    /// <summary>Menu khulte hi saved entries + months load (bina Excel ke bhi report dikhe).</summary>
+    public async Task InitializeAsync()
+    {
+        if (_initialized) return;
+        _initialized = true;
+        await LoadSavedAsync();
+        await RefreshMonthsAsync(null);
     }
 
     private void RefreshPreview()

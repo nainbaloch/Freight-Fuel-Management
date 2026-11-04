@@ -21,5 +21,18 @@ public partial class FreightImpactPage : UserControl
                 Viewer.Document = viewModel.PreviewDocument;
             }
         };
+
+        // Menu khulte hi manual entries + month dropdown load (bina Excel ke bhi report).
+        Loaded += async (_, _) =>
+        {
+            try
+            {
+                await viewModel.InitializeAsync();
+            }
+            catch
+            {
+                // InitializeAsync khud errors log karta hai; navigation kabhi block na ho.
+            }
+        };
     }
 }

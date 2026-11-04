@@ -26,6 +26,9 @@ public interface IFreightImpactService
 
     /// <summary>Saavi manual entries (date DESC).</summary>
     List<FreightImpactSavedEntry> GetSavedEntries();
+
+    /// <summary>Manual entries jin mahino me hain (Excel se azad — bina import ke bhi month dropdown bharta hai).</summary>
+    IReadOnlyList<FreightImpactMonth> GetSavedMonths();
 }
 
 /// <summary>
@@ -178,6 +181,13 @@ public class FreightImpactService : IFreightImpactService
         }
         return list;
     }
+
+    public IReadOnlyList<FreightImpactMonth> GetSavedMonths() =>
+        GetSavedEntries()
+            .GroupBy(e => (e.Date.Year, e.Date.Month))
+            .OrderBy(g => g.Key.Item1).ThenBy(g => g.Key.Item2)
+            .Select(g => new FreightImpactMonth { Year = g.Key.Item1, Month = g.Key.Item2, RowCount = g.Count() })
+            .ToList();
 
     private readonly record struct HeaderMap(int Row, int Truck, int Qty, int Date, int Freight);
 
