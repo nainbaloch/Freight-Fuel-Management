@@ -18,14 +18,14 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public void Menu_Should_Contain_Exactly_Thirteen_Approved_Items()
+    public void Menu_Should_Contain_Exactly_Twelve_Approved_Items()
     {
         var vm = CreateViewModel();
 
-        vm.MenuItems.Should().HaveCount(13);
+        vm.MenuItems.Should().HaveCount(12);
         vm.MenuItems.Select(m => m.Name).Should().BeEquivalentTo(new[]
         {
-            "Dashboard", "Calculator", "Freight Rates", "Fuel / Diesel", "Freight Recommendation", "Daily Impact", "Freight Impact", "Vehicle Summary",
+            "Dashboard", "Calculator", "Freight Rates", "Fuel / Diesel", "Freight Recommendation", "Daily Impact", "Freight Impact", 
             "Reports", "Email", "Automation", "Settings", "Backup",
         });
     }
