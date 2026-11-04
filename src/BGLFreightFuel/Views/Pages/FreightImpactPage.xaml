@@ -49,13 +49,14 @@
                                    Style="{StaticResource HideWhenEmpty}" />
                         <TextBlock Text="SAVED ENTRIES" FontSize="11" FontWeight="Bold"
                                    Foreground="{StaticResource WtMuted}" Margin="0,12,0,6" />
-                        <ListView ItemsSource="{Binding SavedEntries}" BorderThickness="0" MaxHeight="180">
+                        <ListView ItemsSource="{Binding SavedEntries}" BorderThickness="0" MaxHeight="180"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListView.View>
                                 <GridView>
-                                    <GridViewColumn Header="Date" DisplayMemberBinding="{Binding Date}" Width="92" />
-                                    <GridViewColumn Header="Ton (MT)" DisplayMemberBinding="{Binding Tons}" Width="78" />
-                                    <GridViewColumn Header="Trips" DisplayMemberBinding="{Binding Trips}" Width="52" />
-                                    <GridViewColumn Header="" Width="92">
+                                    <GridViewColumn Header="Date" DisplayMemberBinding="{Binding Date}" Width="88" />
+                                    <GridViewColumn Header="Ton (MT)" DisplayMemberBinding="{Binding Tons}" Width="60" />
+                                    <GridViewColumn Header="Trips" DisplayMemberBinding="{Binding Trips}" Width="42" />
+                                    <GridViewColumn Header="" Width="96">
                                         <GridViewColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">

@@ -557,7 +557,7 @@ public class FreightImpactPrintService : IFreightImpactPrintService
                 FontSize = F(size),
                 FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
                 TextAlignment = align,
-                Padding = new Thickness(F(5), F(padV), F(5), F(padV)),
+                Padding = new Thickness(F(9), F(padV), F(9), F(padV)),
                 BorderBrush = Brush(CellBorder),
                 BorderThickness = new Thickness(1),
                 ColumnSpan = span,
