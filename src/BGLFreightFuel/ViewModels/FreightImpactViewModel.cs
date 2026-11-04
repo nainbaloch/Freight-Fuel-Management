@@ -59,6 +59,8 @@ public partial class FreightImpactViewModel : ViewModelBase
     [ObservableProperty] private string _entryTons = "";
     [ObservableProperty] private string _entryTrips = "";
     [ObservableProperty] private string _entryError = "";
+    // Trips optional hai — tick on hone par hi trips field active/save hoti hai
+    [ObservableProperty] private bool _entryTripsEnabled;
 
     public ObservableCollection<SavedEntryRowVm> SavedEntries { get; } = new();
 
@@ -80,7 +82,12 @@ public partial class FreightImpactViewModel : ViewModelBase
         if (EntryDate is null) { EntryError = "Date zaroori hai."; return; }
         var tons = ParseNumF(EntryTons);
         if (tons is null || tons <= 0) { EntryError = "Ton (MT) valid positive number honi chahiye."; return; }
-        var trips = ParseNumF(EntryTrips);
+        var trips = EntryTripsEnabled ? ParseNumF(EntryTrips) : null;
+        if (EntryTripsEnabled && trips is null)
+        {
+            EntryError = "Trips tick hai to valid number likhein (ya tick hata dein).";
+            return;
+        }
         IsBusy = true;
         BusyMessage = "Saving tonnage entry...";
         try
@@ -99,6 +106,11 @@ public partial class FreightImpactViewModel : ViewModelBase
             EntryError = "Save fail hua: " + ex.Message;
         }
         finally { IsBusy = false; }
+    }
+
+    partial void OnEntryTripsEnabledChanged(bool value)
+    {
+        if (!value) EntryTrips = "";
     }
 
     [RelayCommand]

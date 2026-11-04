@@ -162,7 +162,10 @@ public class FreightImpactPrintService : IFreightImpactPrintService
         private Table BuildHeader()
         {
             var header = new Table { CellSpacing = 0 };
-            header.Columns.Add(new TableColumn { Width = new GridLength(1, GridUnitType.Star) });
+            // NOTE: FlowDocument table me star+fixed mix header ke left column ko collapse karta tha
+            // (letterhead text vertical ho jata tha) — dono fixed pixel rakhein.
+            var headerLeft = _width - 2 * F(53) - F(420); // PagePadding (L+R) ke baad content width
+            header.Columns.Add(new TableColumn { Width = new GridLength(headerLeft) });
             header.Columns.Add(new TableColumn { Width = new GridLength(F(420)) });
             var group = new TableRowGroup();
             var row = new TableRow();

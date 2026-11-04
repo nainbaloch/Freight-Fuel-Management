@@ -32,8 +32,11 @@
                                 <TextBox Text="{Binding EntryTons, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="Trips (optional)" Style="{StaticResource WtFormLabel}" />
-                                <TextBox Text="{Binding EntryTrips, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}" />
+                                <CheckBox Content="Trips" IsChecked="{Binding EntryTripsEnabled}"
+                                          FontSize="12" FontWeight="SemiBold" Margin="0,2,0,4" />
+                                <TextBox Text="{Binding EntryTrips, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WtInput}"
+                                         IsEnabled="{Binding EntryTripsEnabled}"
+                                         ToolTip="Trips likhna hai to tick karein" />
                             </StackPanel>
                         </UniformGrid>
                         <Button Content="Save Tonnage" Style="{StaticResource WtBtnPrimary}"
@@ -68,10 +71,13 @@
                 <Border Style="{StaticResource WtCard}" Margin="0,14,0,12">
                     <StackPanel>
                         <TextBlock Text="2. EXCEL IMPORT" Style="{StaticResource WtCardTitle}" />
-                        <Button Content="&#x1F4E5;  Import Excel..." Command="{Binding ImportCommand}"
-                                Style="{StaticResource WtBtnPrimary}" />
-                        <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" Margin="0,8,0,0"
-                                   FontSize="11.5" Foreground="{StaticResource WtMuted}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="&#x1F4E5;" Command="{Binding ImportCommand}"
+                                    Style="{StaticResource WtBtnPrimary}" Width="44" Height="36" FontSize="16"
+                                    ToolTip="Excel file import karein (Qty + Date zaroori, Truck # optional)" />
+                            <TextBlock Text="{Binding FileName}" TextWrapping="Wrap" Margin="10,0,0,0"
+                                       VerticalAlignment="Center" FontSize="11.5" Foreground="{StaticResource WtMuted}" />
+                        </StackPanel>
                         <TextBlock Text="Zaroori: Qty (Ton) + Date. Freight bhi dein to actual usi se. Truck # optional. Excel sirf padhi jati hai, badalti nahi."
                                    TextWrapping="Wrap" Margin="0,6,0,0" FontSize="10.5"
                                    Foreground="{StaticResource WtFaint}" />
@@ -120,10 +126,14 @@
                 <Border Style="{StaticResource WtCard}" Margin="0,0,0,0">
                     <StackPanel>
                         <TextBlock Text="5. PRINT" Style="{StaticResource WtCardTitle}" />
-                        <Button Content="&#x1F5A8;  Print" Command="{Binding PrintCommand}"
-                                IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtnPrimary}" />
-                        <Button Content="&#x1F4C4;  Save as PDF" Command="{Binding SavePdfCommand}"
-                                IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtn}" Margin="0,8,0,0" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="&#x1F5A8;" Command="{Binding PrintCommand}"
+                                    IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtnPrimary}"
+                                    Width="44" Height="36" FontSize="16" ToolTip="Print karein" />
+                            <Button Content="&#x1F4C4;" Command="{Binding SavePdfCommand}"
+                                    IsEnabled="{Binding HasReport}" Style="{StaticResource WtBtn}"
+                                    Width="44" Height="36" FontSize="16" Margin="8,0,0,0" ToolTip="Save as PDF" />
+                        </StackPanel>
                         <TextBlock Text="Save as PDF: Windows ki Save As window me file ka naam aur jagah chunein."
                                    TextWrapping="Wrap" Margin="0,8,0,0" FontSize="10.5"
                                    Foreground="{StaticResource WtFaint}" />
