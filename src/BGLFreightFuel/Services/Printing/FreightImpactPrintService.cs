@@ -444,7 +444,7 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             var byDay = _report.Days.ToDictionary(d => d.Date.Day);
 
             // DATE, (TRIPS), TON, HSD | (ACTUAL, EXPECTED/T, EXPECTED, DIFF) x 3
-            var baseCols = _trips ? new List<double> { 4.2, 4.2, 4.6, 5.6 } : new List<double> { 4.2, 4.6, 5.6 };
+            var baseCols = _trips ? new List<double> { 4.2, 4.2, 4.6 } : new List<double> { 4.2, 4.6 };
             var weights = new List<double>(baseCols);
             for (var g = 0; g < 3; g++)
             {
@@ -459,7 +459,7 @@ public class FreightImpactPrintService : IFreightImpactPrintService
 
             var rows = new TableRowGroup();
 
-            var leadSpan = _trips ? 4 : 3;
+            var leadSpan = _trips ? 3 : 2;
             var groupRow = new TableRow();
             groupRow.Cells.Add(Cell(string.Empty, 11, TextAlignment.Center, bold: true, fg: Colors.White, bg: Ink, span: leadSpan, padV: 3.5));
             groupRow.Cells.Add(Cell("MARKET FREIGHT  (base Rs 3,128)", 12, TextAlignment.Center, bold: true, fg: Colors.White, bg: ThBackground, span: 4, padV: 3.5));
@@ -467,7 +467,7 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             groupRow.Cells.Add(Cell("COMBINED", 12, TextAlignment.Center, bold: true, fg: Colors.White, bg: Ink, span: 4, padV: 3.5));
             rows.Rows.Add(groupRow);
 
-            var headsAll = new List<string> { "DATE", "TRIPS", "TON", "HSD Rs/L" };
+            var headsAll = new List<string> { "DATE", "TRIPS", "TON" };
             if (!_trips) headsAll.RemoveAt(1);
             var heads = headsAll
                 .Concat(Enumerable.Repeat(new[] { "ACTUAL (Rs)", "EXPECTED / T", "EXPECTED (Rs)", "DIFF. (Rs)" }, 3).SelectMany(x => x))
@@ -475,7 +475,8 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             var headRow = new TableRow();
             for (var i = 0; i < heads.Length; i++)
             {
-                var bg = i < 4 ? Ink : i < 8 ? ThBackground : i < 12 ? Amber : Ink;
+                var lead = _trips ? 3 : 2;
+                var bg = i < lead ? Ink : i < lead + 4 ? ThBackground : i < lead + 8 ? Amber : Ink;
                 headRow.Cells.Add(Cell(heads[i], 10.5, i == 0 ? TextAlignment.Center : TextAlignment.Center, bold: true, fg: Colors.White, bg: bg, padV: 4));
             }
 
@@ -490,7 +491,6 @@ public class FreightImpactPrintService : IFreightImpactPrintService
 
                 if (_trips) r.Cells.Add(Cell(d.Trips.ToString(Inv), 11, TextAlignment.Center, bg: zebra, padV: 3.2));
                 r.Cells.Add(Cell(N0(d.Tons), 11, TextAlignment.Center, bg: zebra, padV: 3.2));
-                r.Cells.Add(Cell(d.Hsd is double h ? h.ToString("N2", Inv) : "—", 11, TextAlignment.Center, bg: zebra, padV: 3.2));
 
                 AddComponent(r, d.MarketActual, d.MarketRate, _settings.MarketRate, d.MarketExpected, d.MarketDifference, zebra);
                 AddComponent(r, d.RetailActual, d.RetailRate, _settings.RetailRate, d.RetailExpected, d.RetailDifference, zebra);
@@ -498,25 +498,10 @@ public class FreightImpactPrintService : IFreightImpactPrintService
                 rows.Rows.Add(r);
             }
 
-            // Total row — HSD cell me tonnage-weighted average diesel rate
-            // (Weighted = Σ(HSD × MT) / Σ(MT) — bhaari dinon ka rate zyada ginta hai)
-            double hsdWeightedSum = 0, hsdTonsSum = 0;
-            foreach (var kvp in byDay)
-            {
-                if (kvp.Value.Hsd is double h && kvp.Value.Tons > 0)
-                {
-                    hsdWeightedSum += h * kvp.Value.Tons;
-                    hsdTonsSum += kvp.Value.Tons;
-                }
-            }
-
-            var weightedHsd = hsdTonsSum > 0 ? hsdWeightedSum / hsdTonsSum : (double?)null;
-
             var total = new TableRow();
             total.Cells.Add(Cell("TOTAL", 11.5, TextAlignment.Center, bold: true, bg: TotalBackground, padV: 4));
             if (_trips) total.Cells.Add(Cell(_report.Trips.ToString(Inv), 11, TextAlignment.Center, bold: true, bg: TotalBackground, padV: 4));
             total.Cells.Add(Cell(N0(_report.Tons), 11, TextAlignment.Center, bold: true, bg: TotalBackground, padV: 4));
-            total.Cells.Add(Cell(weightedHsd is double wh ? wh.ToString("N2", Inv) : string.Empty, 11, TextAlignment.Center, bold: true, bg: TotalBackground, padV: 4));
             AddTotal(total, _report.MarketActual, _report.MarketExpected, _report.MarketDifference);
             AddTotal(total, _report.RetailActual, _report.RetailExpected, _report.RetailDifference);
             AddTotal(total, _report.ActualAmount, _report.ExpectedAmount, _report.Difference);
