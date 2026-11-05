@@ -76,6 +76,47 @@ public class FreightImpactService : IFreightImpactService
         return v is not null and not DBNull ? Convert.ToDouble(v) : 0;
     }
 
+    /// <summary>Us date par lagoo freight period (total + recorded market component).</summary>
+    private (double Total, double? Market) CoveringPeriod(DateOnly date)
+    {
+        using var conn = _database.CreateConnection();
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT total_freight, new_market FROM freight_rates WHERE deleted_at IS NULL AND total_freight IS NOT NULL AND effective_date <= @d ORDER BY effective_date DESC LIMIT 1";
+        cmd.Parameters.AddWithValue("@d", date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        using var r = cmd.ExecuteReader();
+        if (!r.Read()) return (0, null);
+        var total = Convert.ToDouble(r.GetValue(0));
+        double? market = r.IsDBNull(1) ? null : Convert.ToDouble(r.GetValue(1));
+        return (total, market);
+    }
+
+    /// <summary>
+    /// Actual ko Market/Retail me split — SIRF jab din ka actual rate recorded period
+    /// total ke barabar ho (Market + Retail = Total, DB history se deterministic).
+    /// Warna breakdown unknown hai — (null, null) = split view me "—".
+    /// </summary>
+    private (double? Market, double? Retail) ActualSplit(DateOnly date, double tons, double dayRate)
+    {
+        var (total, market) = CoveringPeriod(date);
+        if (tons <= 0) return (null, null);
+
+        // DB history me recorded market component ho to wo (deterministic)
+        if (total > 0 && market is double m && Math.Abs(dayRate - total) <= 0.001)
+        {
+            return (tons * m, tons * (total - m));
+        }
+
+        // Fallback: approved current split (Market 3,128 + Retail 575 = 3,703)
+        var st = CalculationSettings.ApprovedDefaults;
+        if (Math.Abs(dayRate - st.CurrentTotal) <= 0.001)
+        {
+            return (tons * st.MarketRate, tons * st.RetailRate);
+        }
+
+        return (null, null);
+    }
+
     // =====================================================================
     // Excel import
     // =====================================================================
@@ -455,6 +496,8 @@ public class FreightImpactService : IFreightImpactService
                 retailExpected = RoundRupee(tons * calc.CalculatedRetailExact);
             }
 
+            var dayRate = tons > 0 ? actual / tons : 0;
+            var (mActX, rActX) = ActualSplit(group.Key, tons, dayRate);
             days.Add(new FreightImpactDay
             {
                 Date = group.Key,
@@ -466,8 +509,8 @@ public class FreightImpactService : IFreightImpactService
                 RetailRate = retailRate,
                 MarketExpected = marketExpected,
                 RetailExpected = retailExpected,
-                MarketActual = split ? tons * settings.MarketRate : null,
-                RetailActual = split ? tons * settings.RetailRate : null,
+                MarketActual = mActX,
+                RetailActual = rActX,
             });
         }
 
@@ -483,6 +526,7 @@ public class FreightImpactService : IFreightImpactService
             if (excelDates.Contains(sv.Date)) continue;
             var era = EraRate(sv.Date);
             var tonsSv = sv.Tons;
+            var (mktAct, retAct) = ActualSplit(sv.Date, tonsSv, era);
             double? mkt = null, ret = null, mktExp = null, retExp = null;
             var hsd = hsdLookup(sv.Date);
             if (hsd is double h && h > 0)
@@ -505,8 +549,8 @@ public class FreightImpactService : IFreightImpactService
                 RetailRate = ret,
                 MarketExpected = mktExp,
                 RetailExpected = retExp,
-                MarketActual = null,
-                RetailActual = null,
+                MarketActual = mktAct,
+                RetailActual = retAct,
             });
         }
 
