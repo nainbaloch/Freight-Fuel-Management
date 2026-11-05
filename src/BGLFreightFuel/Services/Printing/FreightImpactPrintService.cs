@@ -308,7 +308,8 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             group.Rows.Add(headRow);
 
             // Har rate-period ki apni row — jitni baar rate change hua utni rows
-            var ordered = _report.Days.OrderBy(d => d.Date).ToList();
+            // (0-ton din = data nahi, wo period row nahi banata)
+            var ordered = _report.Days.Where(d => d.Tons > 0).OrderBy(d => d.Date).ToList();
             var periods = new List<List<FreightImpactDay>>();
             foreach (var d in ordered)
             {
