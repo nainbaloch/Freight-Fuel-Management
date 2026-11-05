@@ -477,4 +477,30 @@ public class FreightImpactTests : IDisposable
         public void Error(string operation, Exception exception) => Entries.Add($"ERROR {operation}: {exception.Message}");
         public void Info(string operation, string message) => Entries.Add($"INFO {operation}: {message}");
     }
+
+    [Fact]
+    public void Build_Includes_Only_Selected_Month_Manual_Entries()
+    {
+        // Regression: merge me month filter nahi tha — doosre mahine ki entry bhi
+        // report me aa jati thi aur same day-number par ToDictionary crash karta tha.
+        var service = CreateService();
+        service.SaveDayEntry(new DateOnly(2026, 7, 1), 150, 11);
+        service.SaveDayEntry(new DateOnly(2026, 8, 1), 200, 12);
+        service.SaveDayEntry(new DateOnly(2026, 11, 1), 240, 4);
+
+        var emptyImport = new FreightImpactImport { FileName = "Manual entries" };
+
+        var july = service.Build(emptyImport, 2026, 7);
+        july.Days.Should().ContainSingle("sirf July ki entry");
+        july.Days[0].Date.Should().Be(new DateOnly(2026, 7, 1));
+        july.Tons.Should().Be(150);
+
+        var aug = service.Build(emptyImport, 2026, 8);
+        aug.Days.Should().ContainSingle();
+        aug.Tons.Should().Be(200);
+
+        var nov = service.Build(emptyImport, 2026, 11);
+        nov.Days.Should().ContainSingle();
+        nov.Tons.Should().Be(240);
+    }
 }

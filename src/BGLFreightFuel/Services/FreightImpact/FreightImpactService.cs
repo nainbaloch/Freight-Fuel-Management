@@ -474,7 +474,11 @@ public class FreightImpactService : IFreightImpactService
         // Manual rozana entries (DB) — jin dates par Excel ka data nahi hai wo add karo
         // (Excel wali dates par Excel jeet — double count nahi hota)
         var excelDates = new HashSet<DateOnly>(days.Select(d => d.Date));
-        foreach (var sv in savedEntries.OrderByDescending(e => e.Date))
+        // SIRF isi mahine ki entries — doosre mahino ki entries is report me nahi
+        // (warna same day-number duplicate ho kar ToDictionary crash karta tha)
+        foreach (var sv in savedEntries
+                     .Where(e => e.Date.Year == year && e.Date.Month == month)
+                     .OrderByDescending(e => e.Date))
         {
             if (excelDates.Contains(sv.Date)) continue;
             var era = EraRate(sv.Date);
