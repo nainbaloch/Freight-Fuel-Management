@@ -302,7 +302,7 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             var headRow = new TableRow();
             for (var i = 0; i < heads.Length; i++)
             {
-                headRow.Cells.Add(Cell(heads[i], 12, i == 0 ? TextAlignment.Left : TextAlignment.Right, bold: true, fg: Colors.White, bg: ThBackground, padV: 6));
+                headRow.Cells.Add(Cell(heads[i], 12, i == 0 ? TextAlignment.Center : TextAlignment.Center, bold: true, fg: Colors.White, bg: ThBackground, padV: 6));
             }
 
             group.Rows.Add(headRow);
@@ -326,7 +326,7 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             for (var i = 0; i < values.Count; i++)
             {
                 var isDiff = i == values.Count - 1;
-                row.Cells.Add(Cell(values[i], 12.5, i == 0 ? TextAlignment.Left : TextAlignment.Right,
+                row.Cells.Add(Cell(values[i], 12.5, i == 0 ? TextAlignment.Center : TextAlignment.Center,
                     bold: isDiff || total, fg: isDiff ? DiffColor(_report.Difference) : Ink,
                     bg: total ? TotalBackground : null, padV: 6));
             }
@@ -407,7 +407,7 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             var headRow = new TableRow();
             for (var i = 0; i < heads.Length; i++)
             {
-                headRow.Cells.Add(Cell(heads[i], 11.5, i == 0 ? TextAlignment.Left : TextAlignment.Right, bold: true, fg: Colors.White, bg: ThBackground, padV: 7));
+                headRow.Cells.Add(Cell(heads[i], 11.5, i == 0 ? TextAlignment.Center : TextAlignment.Center, bold: true, fg: Colors.White, bg: ThBackground, padV: 7));
             }
 
             rows.Rows.Add(headRow);
@@ -418,13 +418,13 @@ public class FreightImpactPrintService : IFreightImpactPrintService
                 var r = new TableRow();
                 byDay.TryGetValue(day, out var d);
 
-                r.Cells.Add(Cell(day.ToString(Inv), 13, TextAlignment.Left, bold: true, fg: DateBlue, bg: zebra));
-                if (_trips) r.Cells.Add(Cell(d.Trips.ToString(Inv), 12, TextAlignment.Right, bg: zebra));
-                r.Cells.Add(Cell(N0(d.Tons), 12, TextAlignment.Right, bg: zebra));
-                r.Cells.Add(Cell(N0(d.ActualRate), 12, TextAlignment.Right, bg: zebra));
-                r.Cells.Add(Cell(N0(d.ActualAmount), 12, TextAlignment.Right, bg: zebra));
+                r.Cells.Add(Cell(day.ToString(Inv), 13, TextAlignment.Center, bold: true, fg: DateBlue, bg: zebra));
+                if (_trips) r.Cells.Add(Cell(d.Trips.ToString(Inv), 12, TextAlignment.Center, bg: zebra));
+                r.Cells.Add(Cell(N0(d.Tons), 12, TextAlignment.Center, bg: zebra));
+                r.Cells.Add(Cell(N0(d.ActualRate), 12, TextAlignment.Center, bg: zebra));
+                r.Cells.Add(Cell(N0(d.ActualAmount), 12, TextAlignment.Center, bg: zebra));
                 r.Cells.Add(RateCell(d.ExpectedRate, d.ActualRate, zebra));
-                r.Cells.Add(Cell(d.ExpectedAmount is double ea ? N0(ea) : "—", 12, TextAlignment.Right, bg: zebra));
+                r.Cells.Add(Cell(d.ExpectedAmount is double ea ? N0(ea) : "—", 12, TextAlignment.Center, bg: zebra));
                 r.Cells.Add(DiffCell(d.Difference, zebra));
                 rows.Rows.Add(r);
             }
@@ -476,7 +476,7 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             for (var i = 0; i < heads.Length; i++)
             {
                 var bg = i < 4 ? Ink : i < 8 ? ThBackground : i < 12 ? Amber : Ink;
-                headRow.Cells.Add(Cell(heads[i], 10.5, i == 0 ? TextAlignment.Left : TextAlignment.Right, bold: true, fg: Colors.White, bg: bg, padV: 4));
+                headRow.Cells.Add(Cell(heads[i], 10.5, i == 0 ? TextAlignment.Center : TextAlignment.Center, bold: true, fg: Colors.White, bg: bg, padV: 4));
             }
 
             rows.Rows.Add(headRow);
@@ -486,11 +486,11 @@ public class FreightImpactPrintService : IFreightImpactPrintService
                 var zebra = day % 2 == 0 ? EvenRow : (Color?)null;
                 var r = new TableRow();
                 byDay.TryGetValue(day, out var d);
-                r.Cells.Add(Cell(day.ToString(Inv), 11.5, TextAlignment.Left, bold: true, fg: DateBlue, bg: zebra, padV: 3.2));
+                r.Cells.Add(Cell(day.ToString(Inv), 11.5, TextAlignment.Center, bold: true, fg: DateBlue, bg: zebra, padV: 3.2));
 
-                if (_trips) r.Cells.Add(Cell(d.Trips.ToString(Inv), 11, TextAlignment.Right, bg: zebra, padV: 3.2));
-                r.Cells.Add(Cell(N0(d.Tons), 11, TextAlignment.Right, bg: zebra, padV: 3.2));
-                r.Cells.Add(Cell(d.Hsd is double h ? h.ToString("N2", Inv) : "—", 11, TextAlignment.Right, bg: zebra, padV: 3.2));
+                if (_trips) r.Cells.Add(Cell(d.Trips.ToString(Inv), 11, TextAlignment.Center, bg: zebra, padV: 3.2));
+                r.Cells.Add(Cell(N0(d.Tons), 11, TextAlignment.Center, bg: zebra, padV: 3.2));
+                r.Cells.Add(Cell(d.Hsd is double h ? h.ToString("N2", Inv) : "—", 11, TextAlignment.Center, bg: zebra, padV: 3.2));
 
                 AddComponent(r, d.MarketActual, d.MarketRate, _settings.MarketRate, d.MarketExpected, d.MarketDifference, zebra);
                 AddComponent(r, d.RetailActual, d.RetailRate, _settings.RetailRate, d.RetailExpected, d.RetailDifference, zebra);
@@ -513,10 +513,10 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             var weightedHsd = hsdTonsSum > 0 ? hsdWeightedSum / hsdTonsSum : (double?)null;
 
             var total = new TableRow();
-            total.Cells.Add(Cell("TOTAL", 11.5, TextAlignment.Left, bold: true, bg: TotalBackground, padV: 4));
-            if (_trips) total.Cells.Add(Cell(_report.Trips.ToString(Inv), 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
-            total.Cells.Add(Cell(N0(_report.Tons), 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
-            total.Cells.Add(Cell(weightedHsd is double wh ? wh.ToString("N2", Inv) : string.Empty, 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
+            total.Cells.Add(Cell("TOTAL", 11.5, TextAlignment.Center, bold: true, bg: TotalBackground, padV: 4));
+            if (_trips) total.Cells.Add(Cell(_report.Trips.ToString(Inv), 11, TextAlignment.Center, bold: true, bg: TotalBackground, padV: 4));
+            total.Cells.Add(Cell(N0(_report.Tons), 11, TextAlignment.Center, bold: true, bg: TotalBackground, padV: 4));
+            total.Cells.Add(Cell(weightedHsd is double wh ? wh.ToString("N2", Inv) : string.Empty, 11, TextAlignment.Center, bold: true, bg: TotalBackground, padV: 4));
             AddTotal(total, _report.MarketActual, _report.MarketExpected, _report.MarketDifference);
             AddTotal(total, _report.RetailActual, _report.RetailExpected, _report.RetailDifference);
             AddTotal(total, _report.ActualAmount, _report.ExpectedAmount, _report.Difference);
@@ -528,9 +528,9 @@ public class FreightImpactPrintService : IFreightImpactPrintService
 
         private void AddComponent(TableRow row, double? actual, double? rate, double actualRate, double? expected, double? diff, Color? zebra)
         {
-            row.Cells.Add(Cell(actual is double a ? N0(a) : "—", 11, TextAlignment.Right, bg: zebra, padV: 3.2));
+            row.Cells.Add(Cell(actual is double a ? N0(a) : "—", 11, TextAlignment.Center, bg: zebra, padV: 3.2));
             row.Cells.Add(RateCell(rate, actualRate, zebra, size: 11, padV: 3.2));
-            row.Cells.Add(Cell(expected is double e ? N0(e) : "—", 11, TextAlignment.Right, bg: zebra, padV: 3.2));
+            row.Cells.Add(Cell(expected is double e ? N0(e) : "—", 11, TextAlignment.Center, bg: zebra, padV: 3.2));
             row.Cells.Add(DiffCell(diff, zebra, size: 11, padV: 3.2));
         }
 
@@ -540,10 +540,10 @@ public class FreightImpactPrintService : IFreightImpactPrintService
             var pricedTons = _report.Days.Where(d => d.ExpectedAmount is not null).Sum(d => d.Tons);
             var avgRate = pricedTons > 0 ? (expected / pricedTons).ToString("N2", Inv) : string.Empty;
 
-            row.Cells.Add(Cell(N0(actual), 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
-            row.Cells.Add(Cell(avgRate, 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
-            row.Cells.Add(Cell(N0(expected), 11, TextAlignment.Right, bold: true, bg: TotalBackground, padV: 4));
-            row.Cells.Add(Cell(Diff(diff), 11, TextAlignment.Right, bold: true, fg: DiffColor(diff), bg: TotalBackground, padV: 4));
+            row.Cells.Add(Cell(N0(actual), 11, TextAlignment.Center, bold: true, bg: TotalBackground, padV: 4));
+            row.Cells.Add(Cell(avgRate, 11, TextAlignment.Center, bold: true, bg: TotalBackground, padV: 4));
+            row.Cells.Add(Cell(N0(expected), 11, TextAlignment.Center, bold: true, bg: TotalBackground, padV: 4));
+            row.Cells.Add(Cell(Diff(diff), 11, TextAlignment.Center, bold: true, fg: DiffColor(diff), bg: TotalBackground, padV: 4));
         }
 
         // ------------------------------------------------------------------
@@ -572,31 +572,31 @@ public class FreightImpactPrintService : IFreightImpactPrintService
         {
             if (expectedRate is not double rate)
             {
-                return Cell("—", size, TextAlignment.Right, bg: zebra, padV: padV);
+                return Cell("—", size, TextAlignment.Center, bg: zebra, padV: padV);
             }
 
             var text = rate.ToString("N2", Inv);
             if (rate > actualRate + 0.005)
             {
-                return Cell(text, size, TextAlignment.Right, bold: true, fg: RateRedText, bg: RateRedBox, padV: padV);
+                return Cell(text, size, TextAlignment.Center, bold: true, fg: RateRedText, bg: RateRedBox, padV: padV);
             }
 
             if (rate < actualRate - 0.005)
             {
-                return Cell(text, size, TextAlignment.Right, bold: true, fg: Green, bg: RateGreenBox, padV: padV);
+                return Cell(text, size, TextAlignment.Center, bold: true, fg: Green, bg: RateGreenBox, padV: padV);
             }
 
-            return Cell(text, size, TextAlignment.Right, bg: zebra, padV: padV);
+            return Cell(text, size, TextAlignment.Center, bg: zebra, padV: padV);
         }
 
         private TableCell DiffCell(double? diff, Color? zebra, double size = 12, double padV = 6)
         {
             if (diff is not double value)
             {
-                return Cell("—", size, TextAlignment.Right, bg: zebra, padV: padV);
+                return Cell("—", size, TextAlignment.Center, bg: zebra, padV: padV);
             }
 
-            return Cell(Diff(value), size, TextAlignment.Right, bold: Math.Round(value) != 0, fg: DiffColor(value), bg: zebra, padV: padV);
+            return Cell(Diff(value), size, TextAlignment.Center, bold: Math.Round(value) != 0, fg: DiffColor(value), bg: zebra, padV: padV);
         }
 
         private static Color DiffColor(double value)
