@@ -389,7 +389,7 @@ public partial class DateWiseImpactViewModel : ViewModelBase
                 {
                     rows.Add(new[] { WtFmt.Iso(f.Date), "Pending", "", "", "", "",
                         f.OldFreight?.ToString(CultureInfo.InvariantCulture) ?? "", "", "", "",
-                        f.NewFreight.ToString(CultureInfo.InvariantCulture), "", "", "Basis Pending", f.Note });
+                        f.NewFreight.ToString(CultureInfo.InvariantCulture), "", "", "Basis Pending", SanitizeTextCell(f.Note) });
                 }
                 else
                 {
@@ -400,13 +400,13 @@ public partial class DateWiseImpactViewModel : ViewModelBase
                     var ap = f.OldFreight is > 0 ? actual / f.OldFreight.Value * 100.0 : 0.0;
                     rows.Add(new[]
                     {
-                        WtFmt.Iso(f.Date), b.Label,
+                        WtFmt.Iso(f.Date), SanitizeTextCell(b.Label),
                         b.OldHsd.ToString(CultureInfo.InvariantCulture), b.NewHsd.ToString(CultureInfo.InvariantCulture),
                         (b.NewHsd - b.OldHsd).ToString(CultureInfo.InvariantCulture), hp.ToString(CultureInfo.InvariantCulture),
                         (f.OldFreight ?? 0).ToString(CultureInfo.InvariantCulture), ep.ToString(CultureInfo.InvariantCulture),
                         er.ToString(CultureInfo.InvariantCulture), ((f.OldFreight ?? 0) + er).ToString(CultureInfo.InvariantCulture),
                         f.NewFreight.ToString(CultureInfo.InvariantCulture), ap.ToString(CultureInfo.InvariantCulture),
-                        (ap - ep).ToString(CultureInfo.InvariantCulture), AuditEngine.Classify(ap, ep), f.Note,
+                        (ap - ep).ToString(CultureInfo.InvariantCulture), AuditEngine.Classify(ap, ep), SanitizeTextCell(f.Note),
                     });
                 }
             }
@@ -422,6 +422,14 @@ public partial class DateWiseImpactViewModel : ViewModelBase
             _errorLog.Error("CSV export", ex);
             ShowSaveStatus("CSV export failed");
         }
+    }
+
+    /// <summary>CSV formula injection guard (TEXT cells only): = + - @ tab CR se shuru hone par single-quote prefix.
+    /// Numeric columns is helper se guzarte nahi — negative numbers normal rehte hain.</summary>
+    internal static string SanitizeTextCell(string v)
+    {
+        if (string.IsNullOrEmpty(v)) return v;
+        return v[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + v : v;
     }
 
     private static bool NeedsQuote(string v) => v.Contains('"') || v.Contains(',') || v.Contains('\n');

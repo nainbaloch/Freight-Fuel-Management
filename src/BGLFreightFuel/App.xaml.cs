@@ -103,11 +103,10 @@ public partial class App : Application
             })
             .Build();
 
-        await _host.StartAsync();
-
         HookGlobalExceptionHandlers();
 
         // Migrations hosted services (PSO auto-sync) se PEHLE — warna sync ko tables nahi milenge.
+        // Security FIX: host sirf AIK dafa, migrations ke BAAD start hota hai (pehle double-start tha).
         ApplyDatabaseMigrationsSafely();
 
         await _host.StartAsync();

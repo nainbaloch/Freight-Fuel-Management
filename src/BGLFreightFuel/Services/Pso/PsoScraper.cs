@@ -1,3 +1,4 @@
+using System.IO;
 using System.Globalization;
 using System.Net;
 using System.Net.Http;
@@ -29,6 +30,12 @@ public partial class PsoScraper : IPsoScraper
 {
     public const string PsoUrl = "https://psopk.com/fuel-prices/pol/archives";
 
+    /// <summary>Security cap: is se bara download reject hota hai (DoS / memory guard).</summary>
+    public const int MaxResponseBytes = 5 * 1024 * 1024;
+
+    /// <summary>Security: downloaded HTML par har regex ka match timeout.</summary>
+    public static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(2000);
+
     private static readonly HttpClient Client = CreateClient();
 
     private static HttpClient CreateClient()
@@ -44,10 +51,10 @@ public partial class PsoScraper : IPsoScraper
         return client;
     }
 
-    [GeneratedRegex(@"Effective\s*From:\s*([A-Za-z]{3,9}\s+\d{1,2},\s+\d{4}|\d{1,2}-[A-Za-z]{3}-\d{2,4})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"Effective\s*From:\s*([A-Za-z]{3,9}\s+\d{1,2},\s+\d{4}|\d{1,2}-[A-Za-z]{3}-\d{2,4})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 2000)]
     private static partial Regex DatePattern();
 
-    [GeneratedRegex(@"HI-CETANE\s+DIESEL\s+EURO\s*5\s*Rs\.?\s*([0-9]+(?:\.[0-9]+)?)\s*/?Ltr", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    [GeneratedRegex(@"HI-CETANE\s+DIESEL\s+EURO\s*5\s*Rs\.?\s*([0-9]+(?:\.[0-9]+)?)\s*/?Ltr", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline, 2000)]
     private static partial Regex DieselPattern();
 
     private static readonly string[] DateFormats =
@@ -62,8 +69,31 @@ public partial class PsoScraper : IPsoScraper
     {
         using var response = await Client.GetAsync(PsoUrl, cancellationToken);
         response.EnsureSuccessStatusCode();
-        var html = await response.Content.ReadAsStringAsync(cancellationToken);
+        using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        var html = await ReadCappedAsync(stream, cancellationToken);
         return ExtractRates(html);
+    }
+
+    /// <summary>Security: response cap ke saath parhta hai — limit se bara ho to clear exception (error log handle karta hai).</summary>
+    internal static async Task<string> ReadCappedAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        var buffer = new MemoryStream();
+        var chunk = new byte[81920];
+        long total = 0;
+        int n;
+        while ((n = await stream.ReadAsync(chunk, cancellationToken)) > 0)
+        {
+            total += n;
+            if (total > MaxResponseBytes)
+            {
+                throw new InvalidOperationException(
+                    $"PSO response exceeds {MaxResponseBytes / (1024 * 1024)} MB limit ({total} bytes) — rejected");
+            }
+
+            buffer.Write(chunk, 0, n);
+        }
+
+        return Encoding.UTF8.GetString(buffer.ToArray());
     }
 
     /// <summary>HTML → parsed rates. Testable pure function — network se alag.</summary>
@@ -110,15 +140,15 @@ public partial class PsoScraper : IPsoScraper
     internal static string HtmlToText(string html)
     {
         var noScripts = Regex.Replace(html, "<script[^>]*>.*?</script>|<style[^>]*>.*?</style>",
-            " ", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-        var withBreaks = Regex.Replace(noScripts, "<[^>]+>", "\n");
+            " ", RegexOptions.IgnoreCase | RegexOptions.Singleline, RegexTimeout);
+        var withBreaks = Regex.Replace(noScripts, "<[^>]+>", "\n", RegexOptions.None, RegexTimeout);
         var decoded = WebUtility.HtmlDecode(withBreaks);
-        return Regex.Replace(decoded, "[ \t\r\f]+", " ");
+        return Regex.Replace(decoded, "[ \t\r\f]+", " ", RegexOptions.None, RegexTimeout);
     }
 
     private static bool TryParseDate(string value, out DateOnly date)
     {
-        var cleaned = Regex.Replace(value.Trim(), @"\s+", " ");
+        var cleaned = Regex.Replace(value.Trim(), @"\s+", " ", RegexOptions.None, RegexTimeout);
         foreach (var format in DateFormats)
         {
             if (DateTime.TryParseExact(cleaned, format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))

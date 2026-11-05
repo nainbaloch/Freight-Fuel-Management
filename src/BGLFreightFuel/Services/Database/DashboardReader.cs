@@ -78,8 +78,17 @@ public class DashboardReader : IDashboardReader
         return values;
     }
 
+    /// <summary>Security: sirf in tables par dynamic SQL allowed — koi aur naam ArgumentException deta hai.</summary>
+    private static readonly HashSet<string> AllowedTables = new(StringComparer.Ordinal)
+        { "freight_rates", "hsd_rates", "daily_impact" };
+
     private static long Count(SqliteConnection conn, string table)
     {
+        if (!AllowedTables.Contains(table))
+        {
+            throw new ArgumentException($"Unexpected table name: {table}", nameof(table));
+        }
+
         using var cmd = conn.CreateCommand();
         cmd.CommandText = $"SELECT COUNT(*) FROM {table} WHERE deleted_at IS NULL";
         return (long)(cmd.ExecuteScalar() ?? 0L);
@@ -87,6 +96,11 @@ public class DashboardReader : IDashboardReader
 
     private static long Flagged(SqliteConnection conn, string table)
     {
+        if (!AllowedTables.Contains(table))
+        {
+            throw new ArgumentException($"Unexpected table name: {table}", nameof(table));
+        }
+
         using var cmd = conn.CreateCommand();
         cmd.CommandText = $"SELECT COUNT(*) FROM {table} WHERE data_flag <> ''";
         return (long)(cmd.ExecuteScalar() ?? 0L);

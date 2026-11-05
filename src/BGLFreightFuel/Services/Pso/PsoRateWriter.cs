@@ -12,6 +12,7 @@ public class PsoSyncResult
     public int DailyRowsAppended { get; init; }
     public int SkippedBackdated { get; init; }
     public int SkippedMismatch { get; init; }
+    public int SkippedSanity { get; init; }
     public string LatestEffectiveDate { get; init; } = "";
     public double? LatestRate { get; init; }
 }
@@ -36,6 +37,12 @@ public class PsoRateWriter : IPsoRateWriter
 
     public const string SourceSheet = "PSO";
     public const string SourceUrl = "https://psopk.com/fuel-prices/pol/archives";
+
+    /// <summary>Security sanity: naya rate pichhle latest se is fraction se zyada alag ho to reject (0.15 = 15%).</summary>
+    public const double MaxRateJumpFraction = 0.15;
+
+    /// <summary>Security sanity: effective date aaj se is se zyada din aage ho to reject.</summary>
+    public const int FutureDateLimitDays = 1;
 
     public PsoRateWriter(IDatabaseService database, IFreightCalculator calculator, IErrorLogService errorLog)
     {
@@ -74,6 +81,7 @@ public class PsoRateWriter : IPsoRateWriter
         var added = 0;
         var skippedBackdated = 0;
         var skippedMismatch = 0;
+        var skippedSanity = 0;
         DateOnly mostRecent = entries.Keys.Max();
 
         using (var tx = conn.BeginTransaction())
@@ -104,6 +112,24 @@ public class PsoRateWriter : IPsoRateWriter
                 }
 
                 var prevRate = entries[mostRecent];
+
+                // Security sanity: >15% jump reject — tampered/wrong page freight recommendations badal sakti thi
+                if (prevRate > 0 && Math.Abs(rate.Rate - prevRate) / prevRate > MaxRateJumpFraction)
+                {
+                    skippedSanity++;
+                    WriteAudit(conn, tx, "ERROR",
+                        $"PSO rate jump > {MaxRateJumpFraction:P0} rejected ({eff:yyyy-MM-dd} = {rate.Rate} vs latest {prevRate}) — manual review required, DB untouched");
+                    continue;
+                }
+
+                // Security sanity: future-dated (> kal) reject
+                if (eff > today.AddDays(FutureDateLimitDays))
+                {
+                    skippedSanity++;
+                    WriteAudit(conn, tx, "ERROR",
+                        $"PSO future-dated rate rejected ({eff:yyyy-MM-dd} > {today.AddDays(FutureDateLimitDays):yyyy-MM-dd}) — manual review required, DB untouched");
+                    continue;
+                }
 
                 // Pichhli (latest) row ka end = eff − 1
                 using (var cmd = conn.CreateCommand())
@@ -170,7 +196,7 @@ public class PsoRateWriter : IPsoRateWriter
                 cmd.ExecuteNonQuery();
             }
 
-            WriteAudit(conn, tx, "INFO", $"PSO auto-sync: {added} HSD rows added, {dailyAppended} daily rows, {skippedBackdated} backdated skipped, {skippedMismatch} mismatch skipped; latest {mostRecent:yyyy-MM-dd} = {entries[mostRecent]}");
+            WriteAudit(conn, tx, "INFO", $"PSO auto-sync: {added} HSD rows added, {dailyAppended} daily rows, {skippedBackdated} backdated skipped, {skippedMismatch} mismatch skipped, {skippedSanity} sanity rejected; latest {mostRecent:yyyy-MM-dd} = {entries[mostRecent]}");
 
             tx.Commit();
 
@@ -178,8 +204,9 @@ public class PsoRateWriter : IPsoRateWriter
             {
                 HsdRowsAdded = added,
                 DailyRowsAppended = dailyAppended,
-                SkippedBackdated = skippedBackdated,
-                SkippedMismatch = skippedMismatch,
+                    SkippedBackdated = skippedBackdated,
+                    SkippedMismatch = skippedMismatch,
+                    SkippedSanity = skippedSanity,
                 LatestEffectiveDate = mostRecent.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 LatestRate = entries[mostRecent],
             };
