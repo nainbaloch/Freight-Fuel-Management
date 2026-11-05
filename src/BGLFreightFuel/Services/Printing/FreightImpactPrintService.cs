@@ -307,27 +307,65 @@ public class FreightImpactPrintService : IFreightImpactPrintService
 
             group.Rows.Add(headRow);
 
-            var range = _report.FirstDate is DateOnly a && _report.LastDate is DateOnly b
-                ? $"{a.ToString("dd-MMM", Inv)} to {b.ToString("dd-MMM", Inv)}"
-                : "—";
-            group.Rows.Add(SummaryRow(range, false));
-            group.Rows.Add(SummaryRow("MONTHLY TOTAL", true));
+            // Har rate-period ki apni row — jitni baar rate change hua utni rows
+            var ordered = _report.Days.OrderBy(d => d.Date).ToList();
+            var periods = new List<List<FreightImpactDay>>();
+            foreach (var d in ordered)
+            {
+                if (periods.Count == 0 || Math.Abs(periods[^1][0].ActualRate - d.ActualRate) > 0.001)
+                {
+                    periods.Add(new List<FreightImpactDay>());
+                }
+                periods[^1].Add(d);
+            }
+
+            foreach (var pd in periods)
+            {
+                var rate = pd[0].ActualRate;
+                var tons = pd.Sum(x => x.Tons);
+                var actual = pd.Sum(x => x.ActualAmount);
+                var expectedSum = pd.All(x => x.ExpectedAmount is null)
+                    ? (double?)null
+                    : pd.Sum(x => x.ExpectedAmount ?? 0);
+                var diff = expectedSum is null ? (double?)null : expectedSum - actual;
+                var range = $"{pd[0].Date.ToString("dd-MMM", Inv)} to {pd[^1].Date.ToString("dd-MMM", Inv)}";
+                group.Rows.Add(SummaryRow(SummaryValues(
+                    range,
+                    rate > 0 ? N0(rate) : "—",
+                    pd.Sum(x => x.Trips),
+                    tons, actual, expectedSum, diff), diff, total: false));
+            }
+
+            group.Rows.Add(SummaryRow(SummaryValues(
+                "MONTHLY TOTAL", "—", _report.Trips,
+                _report.Tons, _report.ActualAmount, _report.ExpectedAmount, _report.Difference),
+                _report.Difference, total: true));
             table.RowGroups.Add(group);
             return table;
         }
 
-        private TableRow SummaryRow(string first, bool total)
+        private List<string> SummaryValues(string first, string rate, int trips, double tons, double actual, double? expected, double? diff)
         {
-            var values = new List<string> { first, total ? "—" : N0(_report.ActualRate) };
-            if (_trips) values.Add(_report.Trips.ToString(Inv));
-            values.AddRange(new[] { N0(_report.Tons), N0(_report.ActualAmount), N0(_report.ExpectedAmount), Diff(_report.Difference) });
+            var values = new List<string> { first, rate };
+            if (_trips) values.Add(trips.ToString(Inv));
+            values.AddRange(new[]
+            {
+                N0(tons),
+                N0(actual),
+                expected is null ? "—" : N0(expected.Value),
+                diff is null ? "—" : Diff(diff.Value),
+            });
+            return values;
+        }
 
+        private TableRow SummaryRow(IReadOnlyList<string> values, double? diff, bool total)
+        {
             var row = new TableRow();
             for (var i = 0; i < values.Count; i++)
             {
                 var isDiff = i == values.Count - 1;
-                row.Cells.Add(Cell(values[i], 12.5, i == 0 ? TextAlignment.Center : TextAlignment.Center,
-                    bold: isDiff || total, fg: isDiff ? DiffColor(_report.Difference) : Ink,
+                row.Cells.Add(Cell(values[i], 12.5, TextAlignment.Center,
+                    bold: isDiff || total, fg: isDiff && diff is not null ? DiffColor(diff.Value) : Ink,
                     bg: total ? TotalBackground : null, padV: 6));
             }
 
@@ -391,7 +429,7 @@ public class FreightImpactPrintService : IFreightImpactPrintService
                 FontSize = F(19), FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, F(5)), TextAlignment = TextAlignment.Center,
             });
 
-            var headsAll = new[] { "DATE", "TRIPS", "TON", "SELL / T", "ACTUAL (Rs)", "EXPECTED / T", "EXPECTED (Rs)", "DIFF. (Rs)" };
+            var headsAll = new[] { "DATE", "TRIPS", "TON", "Freight", "ACTUAL (Rs)", "EXPECTED / T", "EXPECTED (Rs)", "DIFF. (Rs)" };
             var weightsAll = new[] { 8.0, 8, 8, 10, 17, 13, 19, 17 };
             var skipTrips = _trips ? -1 : 1; // TRIPS index 1 — toggle off par hata do
             var heads = headsAll.Where((_, i) => i != skipTrips).ToArray();
