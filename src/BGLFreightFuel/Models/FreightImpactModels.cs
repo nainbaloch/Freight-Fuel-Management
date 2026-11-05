@@ -29,7 +29,7 @@ public sealed class FreightImpactMonth
     public int RowCount { get; init; }
 
     public string Label =>
-        new DateOnly(Year, Month, 1).ToString("MMMM yyyy", CultureInfo.InvariantCulture) + $"  ({RowCount} rows)";
+        new DateOnly(Year, Month, 1).ToString("MMMM yyyy", CultureInfo.InvariantCulture);
 }
 
 /// <summary>
