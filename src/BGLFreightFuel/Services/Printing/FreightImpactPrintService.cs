@@ -380,7 +380,9 @@ public class FreightImpactPrintService : IFreightImpactPrintService
         private Table BuildHalves()
         {
             var daysInMonth = DateTime.DaysInMonth(_report.Year, _report.Month);
-            var byDay = _report.Days.ToDictionary(d => d.Date.Day);
+            // Duplicate day-number par ToDictionary "same key" crash karta tha (06-Nov CRITICAL) —
+            // GroupBy se pehli entry jeet, crash kabhi nahi.
+            var byDay = _report.Days.GroupBy(d => d.Date.Day).ToDictionary(g => g.Key, g => g.First());
 
             // Sirf data wale din — khali din ki rows PDF me nahi (jitni entries utna print)
             var half1Has = Enumerable.Range(1, Math.Min(15, daysInMonth)).Any(byDay.ContainsKey);
@@ -480,7 +482,9 @@ public class FreightImpactPrintService : IFreightImpactPrintService
         private Table BuildSplitTable()
         {
             var daysInMonth = DateTime.DaysInMonth(_report.Year, _report.Month);
-            var byDay = _report.Days.ToDictionary(d => d.Date.Day);
+            // Duplicate day-number par ToDictionary "same key" crash karta tha (06-Nov CRITICAL) —
+            // GroupBy se pehli entry jeet, crash kabhi nahi.
+            var byDay = _report.Days.GroupBy(d => d.Date.Day).ToDictionary(g => g.Key, g => g.First());
 
             // DATE, (TRIPS), TON, HSD | (ACTUAL, EXPECTED/T, EXPECTED, DIFF) x 3
             var baseCols = _trips ? new List<double> { 4.2, 4.2, 4.6 } : new List<double> { 4.2, 4.6 };

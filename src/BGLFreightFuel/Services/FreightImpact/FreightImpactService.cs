@@ -554,6 +554,51 @@ public class FreightImpactService : IFreightImpactService
             });
         }
 
+        // Zero-ton din bhi report me (user directive 2026-11-22: tonnage OPTIONAL — din auto dikhe
+        // jab tak us mahine ka HSD rate DB me hai, e.g. Nov 07→21 bina tonnage ke; 22-Nov jaise
+        // future din jin ka rate PSO ne publish nahi kiya wo nahi aate). Totals untouched:
+        // Tons/Trips/Amounts sab 0 — Period Summary ye din khud filter karta hai (Tons > 0).
+        var monthEnd = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
+        var lastHsd = (DateOnly?)null;
+        for (var d = new DateOnly(year, month, 1); d <= monthEnd; d = d.AddDays(1))
+        {
+            if (hsdLookup(d) is double v && v > 0) lastHsd = d;
+        }
+
+        if (lastHsd is DateOnly padEnd)
+        {
+            var present = new HashSet<DateOnly>(days.Select(d => d.Date));
+            for (var d = new DateOnly(year, month, 1); d <= padEnd; d = d.AddDays(1))
+            {
+                if (present.Contains(d)) continue;
+                var hsd = hsdLookup(d);
+                double? mkt = null, ret = null, mktExp = null, retExp = null;
+                if (hsd is double h && h > 0)
+                {
+                    var calc = _calculator.CalculateRecommendation(h, settings);
+                    mkt = calc.CalculatedMarketExact;
+                    ret = calc.CalculatedRetailExact;
+                    mktExp = 0;
+                    retExp = 0;
+                }
+
+                days.Add(new FreightImpactDay
+                {
+                    Date = d,
+                    Trips = 0,
+                    Tons = 0,
+                    ActualAmount = 0,
+                    Hsd = hsd,
+                    MarketRate = mkt,
+                    RetailRate = ret,
+                    MarketExpected = mktExp,
+                    RetailExpected = retExp,
+                    MarketActual = null,
+                    RetailActual = null,
+                });
+            }
+        }
+
         days = days.OrderBy(d => d.Date).ToList();
 
         return new FreightImpactReport { Year = year, Month = month, Days = days, SplitAvailable = split };
