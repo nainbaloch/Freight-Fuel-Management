@@ -62,7 +62,9 @@ public partial class App : Application
                 services.AddSingleton<IDailyImpactPrintService, DailyImpactPrintService>();
                 services.AddSingleton<IPsoScraper, PsoScraper>();
                 services.AddSingleton<IPsoRateWriter, PsoRateWriter>();
-                services.AddHostedService<PsoSyncService>();
+                // SYNC NOW (Dashboard) usi singleton instance ko trigger karta hai — hosted service isi par chalta hai.
+                services.AddSingleton<PsoSyncService>();
+                services.AddHostedService(sp => sp.GetRequiredService<PsoSyncService>());
                 services.AddSingleton<INavigationService, NavigationService>();
                 services.AddSingleton<ICalculatorDraftHolder, CalculatorDraftHolder>();
                 services.AddSingleton<DashboardViewModel>();

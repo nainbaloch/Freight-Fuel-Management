@@ -25,6 +25,11 @@
                         <Image Source="/Assets/company-logo.png" Height="48" Stretch="Uniform"
                                HorizontalAlignment="Left" DockPanel.Dock="Left" />
                         <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+                            <Button Command="{Binding SyncNowCommand}" Content="{Binding SyncButtonText}"
+                                    IsEnabled="{Binding SyncEnabled}" HorizontalAlignment="Right"
+                                    Padding="14,6" Margin="0,0,0,6" Cursor="Hand"
+                                    Background="{StaticResource WtNavy}" Foreground="White"
+                                    BorderThickness="0" FontSize="11" FontWeight="SemiBold" />
                             <TextBlock Text="Management Report" FontSize="11.5"
                                        Foreground="{StaticResource WtMuted}" HorizontalAlignment="Right" />
                             <TextBlock Text="{Binding Stats.LatestHsd}" FontSize="13" FontWeight="SemiBold"

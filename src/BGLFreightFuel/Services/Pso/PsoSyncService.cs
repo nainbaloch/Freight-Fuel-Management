@@ -20,6 +20,9 @@ public class PsoSyncService : BackgroundService
     private readonly IErrorLogService _errorLog;
     private readonly IDatabaseService _database;
 
+    /// <summary>Timer sync aur SYNC NOW button ek sath na chalen — append-only writer double-entry na likhe.</summary>
+    private readonly SemaphoreSlim _syncGate = new(1, 1);
+
     private static readonly TimeSpan InitialDelay = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan Interval = TimeSpan.FromHours(2);
 
@@ -51,6 +54,14 @@ public class PsoSyncService : BackgroundService
         while (await WaitNextTickSafe(timer, stoppingToken));
     }
 
+    /// <summary>Dashboard SYNC NOW button — background timer ka intezar kiye baghair turant sync.
+    /// Return: insani summary ("OK — ..." / "FAIL — ..." / skip wajah).</summary>
+    public async Task<string> SyncNowAsync()
+    {
+        var summary = await RunSyncCoreAsync(CancellationToken.None);
+        return summary ?? "Sync skipped";
+    }
+
     private static async Task<bool> WaitNextTickSafe(PeriodicTimer timer, CancellationToken ct)
     {
         try
@@ -65,13 +76,19 @@ public class PsoSyncService : BackgroundService
 
     private async Task RunSyncSafe(CancellationToken ct)
     {
+        await RunSyncCoreAsync(ct);
+    }
+
+    private async Task<string?> RunSyncCoreAsync(CancellationToken ct)
+    {
+        await _syncGate.WaitAsync(ct);
         try
         {
             var rates = await _scraper.FetchHsdRatesAsync(ct);
             if (rates.Count == 0)
             {
                 _errorLog.Info("PSO auto-sync", "PSO page reachable magar koi verified rate parse nahi hua — DB untouched");
-                return;
+                return "PSO page reachable magar koi verified rate parse nahi hua — DB untouched";
             }
 
             // DB operations background thread par — ok (Microsoft.Data.Sqlite thread-safe per connection).
@@ -81,15 +98,22 @@ public class PsoSyncService : BackgroundService
                 $"latest {result.LatestEffectiveDate} = {result.LatestRate}";
             _errorLog.Info("PSO auto-sync", summary);
             WriteHeartbeat("OK: " + summary);
+            return summary;
         }
         catch (OperationCanceledException)
         {
             // shutdown — ignore
+            return null;
         }
         catch (Exception ex)
         {
             _errorLog.Error("PSO auto-sync", ex);
             WriteHeartbeat("FAIL: " + ex.Message);
+            return "FAIL — " + ex.Message;
+        }
+        finally
+        {
+            _syncGate.Release();
         }
     }
 

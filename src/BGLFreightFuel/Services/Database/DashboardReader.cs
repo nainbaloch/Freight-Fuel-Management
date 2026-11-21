@@ -22,6 +22,9 @@ public class DashboardStats
     public double? LatestFreightRetail { get; init; }
     public string? LatestHsdDateRaw { get; init; }
     public double? LatestHsdRateValue { get; init; }
+
+    /// <summary>Latest freight ki asal date — live recommendation baseline ka base HSD isi din ka effective rate hoga.</summary>
+    public DateOnly? LatestFreightDateValue { get; init; }
 }
 
 public interface IDashboardReader
@@ -64,6 +67,7 @@ public class DashboardReader : IDashboardReader
             LatestFreightRetail = ToD(freight is null ? null : freight[3]),
             LatestHsdDateRaw = hsd is null ? null : AsDate(hsd[0]),
             LatestHsdRateValue = ToD(hsd is null ? null : hsd[1]),
+            LatestFreightDateValue = ParseDateOnly(freight is null ? null : freight[0]),
         };
     }
 
@@ -161,6 +165,10 @@ public class DashboardReader : IDashboardReader
         long l => Convert.ToDouble(l),
         _ => double.TryParse(value.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) ? parsed : null,
     };
+
+    private static DateOnly? ParseDateOnly(object? value) =>
+        value is null or DBNull ? null
+        : DateOnly.TryParse(value.ToString(), CultureInfo.InvariantCulture, out var d) ? d : null;
 
     private static string AsDate(object? value) => value switch
     {
