@@ -29,7 +29,6 @@ public partial class FreightImpactViewModel : ViewModelBase
 
     private FreightImpactImport? _import;
     private bool _populating;
-    private bool _initialized;
 
     public FreightImpactViewModel(
         IFreightImpactService service,
@@ -436,11 +435,9 @@ public partial class FreightImpactViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Menu khulte hi saved entries + months load (bina Excel ke bhi report dikhe).</summary>
+    /// <summary>Menu khulte hi saved entries + months load (bina Excel ke bhi report dikhe). Har menu-open par chalta hai — naya freight/fuel rate report me foran aaye (page singleton hai, pehle _initialized flag stale report bana raha tha).</summary>
     public async Task InitializeAsync()
     {
-        if (_initialized) return;
-        _initialized = true;
         await LoadSavedAsync();
         await RefreshMonthsAsync(null);
     }

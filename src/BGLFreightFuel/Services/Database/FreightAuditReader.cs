@@ -22,6 +22,9 @@ public class FreightBasis
 /// <summary>Freight revision — old combined freight chain se derive hota hai (previous row ka total).</summary>
 public class FreightAuditItem
 {
+    /// <summary>freight_rates.id — Freight Rates page ka Edit isi se apni row target karta hai (Id=0 par duplicate-check khud ko bhi count karta tha).</summary>
+    public long Id { get; init; }
+
     public DateOnly Date { get; init; }
     public double? OldFreight { get; init; }
     public double NewFreight { get; init; }
@@ -246,7 +249,7 @@ public class FreightAuditReader : IFreightAuditReader
 
     private List<FreightAuditItem> LoadFreight()
     {
-        var rows = new List<(DateOnly Date, double NewFreight, string Note, string SourceSheet,
+        var rows = new List<(long Id, DateOnly Date, double NewFreight, string Note, string SourceSheet,
             string BasisStatus, string? BStart, string? BEnd, double? BOld, double? BNew,
             double? NewMarket, double? NewRetail)>();
         using (var conn = _database.CreateConnection())
@@ -256,7 +259,7 @@ public class FreightAuditReader : IFreightAuditReader
             cmd.CommandText = """
                 SELECT effective_date, total_freight, remarks, source_sheet,
                        hsd_basis_status, hsd_basis_start, hsd_basis_end, hsd_basis_old_rate, hsd_basis_new_rate,
-                       new_market, new_retail
+                       new_market, new_retail, id
                 FROM freight_rates
                 WHERE deleted_at IS NULL AND total_freight IS NOT NULL
                 ORDER BY effective_date, id
@@ -272,7 +275,7 @@ public class FreightAuditReader : IFreightAuditReader
                     _ => double.NaN,
                 };
                 if (!double.IsFinite(total)) continue;
-                rows.Add((d, total, r.IsDBNull(2) ? "" : r.GetString(2), r.IsDBNull(3) ? "" : r.GetString(3),
+                rows.Add((r.GetInt64(11), d, total, r.IsDBNull(2) ? "" : r.GetString(2), r.IsDBNull(3) ? "" : r.GetString(3),
                     r.IsDBNull(4) ? "" : r.GetString(4),
                     r.IsDBNull(5) ? null : r.GetValue(5)?.ToString(),
                     r.IsDBNull(6) ? null : r.GetValue(6)?.ToString(),
@@ -301,6 +304,7 @@ public class FreightAuditReader : IFreightAuditReader
 
             items.Add(new FreightAuditItem
             {
+                Id = row.Id,
                 Date = row.Date,
                 OldFreight = previousTotal,
                 NewFreight = row.NewFreight,
@@ -315,7 +319,7 @@ public class FreightAuditReader : IFreightAuditReader
         return items;
     }
 
-    private static FreightBasis? ResolveBasis((DateOnly Date, double NewFreight, string Note, string SourceSheet,
+    private static FreightBasis? ResolveBasis((long Id, DateOnly Date, double NewFreight, string Note, string SourceSheet,
         string BasisStatus, string? BStart, string? BEnd, double? BOld, double? BNew,
         double? NewMarket, double? NewRetail) row)
     {

@@ -89,6 +89,7 @@ public partial class FreightHistoryViewModel : ViewModelBase
                 var change = f.OldFreight is double o ? (double?)(f.NewFreight - o) : null;
                 Rows.Add(new FreightHistoryRowVm
                 {
+                    Id = f.Id,
                     Date = WtFmt.Iso(f.Date),
                     RowDate = f.Date,
                     OldFreight = f.OldFreight is double old ? WtFmt.Money(old) : "—",
@@ -188,6 +189,7 @@ public partial class FreightHistoryViewModel : ViewModelBase
             }
 
             IsFormOpen = false;
+            IsBusy = false; // apna busy-guard clear karo warna LoadAsync ka `if (IsBusy) return;` refresh skip kar deta hai (bug: save ke baad list stale rehti thi)
             await LoadAsync();
         }
         catch (InvalidOperationException ex)
