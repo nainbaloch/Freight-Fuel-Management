@@ -92,7 +92,11 @@ public sealed class FreightImpactDay
 
     public double? RetailActual { get; init; }
 
-    public double ActualRate => Tons > 0 ? ActualAmount / Tons : 0;
+    /// <summary>Us din ka DB-applicable freight total (freight_rates covering period) — zero-ton din par
+    /// Freight column me yehi dikhta hai (0 nahi), warna 07-21-Nov jaise din "Freight 0" jhoot bolte.</summary>
+    public double? ApplicableRate { get; init; }
+
+    public double ActualRate => Tons > 0 ? ActualAmount / Tons : ApplicableRate ?? 0;
 
     public double? ExpectedRate => MarketRate + RetailRate;
 

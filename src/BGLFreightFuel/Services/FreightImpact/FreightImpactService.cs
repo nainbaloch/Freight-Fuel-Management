@@ -527,6 +527,7 @@ public class FreightImpactService : IFreightImpactService
             var era = EraRate(sv.Date);
             var tonsSv = sv.Tons;
             var (mktAct, retAct) = ActualSplit(sv.Date, tonsSv, era);
+            var applicable = era > 0 ? era : (double?)null;
             double? mkt = null, ret = null, mktExp = null, retExp = null;
             var hsd = hsdLookup(sv.Date);
             if (hsd is double h && h > 0)
@@ -551,6 +552,7 @@ public class FreightImpactService : IFreightImpactService
                 RetailExpected = retExp,
                 MarketActual = mktAct,
                 RetailActual = retAct,
+                ApplicableRate = applicable,
             });
         }
 
@@ -572,6 +574,7 @@ public class FreightImpactService : IFreightImpactService
             {
                 if (present.Contains(d)) continue;
                 var hsd = hsdLookup(d);
+                var era = EraRate(d);
                 double? mkt = null, ret = null, mktExp = null, retExp = null;
                 if (hsd is double h && h > 0)
                 {
@@ -595,6 +598,7 @@ public class FreightImpactService : IFreightImpactService
                     RetailExpected = retExp,
                     MarketActual = null,
                     RetailActual = null,
+                    ApplicableRate = era > 0 ? era : null,
                 });
             }
         }
