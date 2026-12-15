@@ -133,6 +133,8 @@ public partial class DashboardViewModel : ViewModelBase
         var baseHsd = _auditReader is not null && stats.LatestFreightDateValue is DateOnly fDate
             ? _auditReader.EffectiveRateOn(fDate)
             : null;
+        // Market: HSD at revision (bh) se current HSD
+        // Retail: CUMULATIVE from ORIGINAL retail (500) @ ORIGINAL diesel basis (255.14) → current HSD
         var settings = baseHsd is double bh && bh > 0
             && stats.LatestFreightTotal is double tot
             && stats.LatestFreightMarket is double mkt
@@ -142,8 +144,8 @@ public partial class DashboardViewModel : ViewModelBase
                 MarketDieselBase = bh,
                 MarketRate = mkt,
                 RetailRate = ret,
-                RetailBase = ret,
-                RetailDieselBase = bh,
+                RetailBase = 500,        // Original Retail Freight (approved constant)
+                RetailDieselBase = 255.14, // Original Diesel Basis (approved constant)
                 PassThrough = s.PassThrough,
                 CurrentTotal = tot,
             }

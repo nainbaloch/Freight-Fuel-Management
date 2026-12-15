@@ -31,6 +31,12 @@ public interface ICalculatorEntryWriter
     /// <summary>HSD History page ka "Add today's HSD rate" (web addDailyHsd) — naya HSD row append.</summary>
     void AddManualHsd(DateOnly start, DateOnly end, double oldHsd, double newHsd);
 
+    /// <summary>HSD History page — existing HSD row ka Edit (version+1, audit).</summary>
+    void UpdateManualHsd(long id, DateOnly start, DateOnly end, double oldHsd, double newHsd);
+
+    /// <summary>HSD History page — existing HSD row ka Delete (soft-delete, version+1, audit).</summary>
+    void DeleteManualHsd(long id);
+
     /// <summary>Freight Rates menu — naya freight rate entry (total = market + retail, workbook M column jaisa).</summary>
     void AddFreightRate(DateOnly effectiveDate, double market, double retail, string remarks);
 
@@ -187,6 +193,61 @@ public class CalculatorEntryWriter : ICalculatorEntryWriter
         cmd.Parameters.AddWithValue("@now", now);
         cmd.ExecuteNonQuery();
         _errorLog.Info("HSD manual add", $"HSD row added: {start:yyyy-MM-dd} → {end:yyyy-MM-dd}");
+    }
+
+    public void UpdateManualHsd(long id, DateOnly start, DateOnly end, double oldHsd, double newHsd)
+    {
+        var diff = Math.Round(newHsd - oldHsd, 2, MidpointRounding.AwayFromZero);
+        var pct = oldHsd != 0 ? (newHsd - oldHsd) / oldHsd : 0;
+        var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+        using var conn = _database.CreateConnection();
+        conn.Open();
+        using var tx = conn.BeginTransaction();
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                UPDATE hsd_rates SET
+                    start_date = @s, end_date = @e, old_rate = @o, new_rate = @n,
+                    inc = @inc, pct = @pct, updated_at = @now, version = version + 1
+                WHERE id = @id AND deleted_at IS NULL
+                """;
+            cmd.Parameters.AddWithValue("@s", start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            cmd.Parameters.AddWithValue("@e", end.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            cmd.Parameters.AddWithValue("@o", oldHsd);
+            cmd.Parameters.AddWithValue("@n", newHsd);
+            cmd.Parameters.AddWithValue("@inc", diff);
+            cmd.Parameters.AddWithValue("@pct", pct);
+            cmd.Parameters.AddWithValue("@now", now);
+            cmd.Parameters.AddWithValue("@id", id);
+            if (cmd.ExecuteNonQuery() == 0)
+            {
+                throw new InvalidOperationException("HSD entry nahi mili ya pehle se delete ho chuki hai.");
+            }
+        }
+
+        tx.Commit();
+        _errorLog.Info("HSD manual edit", $"HSD row updated: id {id} → {start:yyyy-MM-dd} → {end:yyyy-MM-dd}");
+    }
+
+    public void DeleteManualHsd(long id)
+    {
+        var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+        using var conn = _database.CreateConnection();
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            UPDATE hsd_rates SET deleted_at = @now, updated_at = @now, version = version + 1
+            WHERE id = @id AND deleted_at IS NULL
+            """;
+        cmd.Parameters.AddWithValue("@now", now);
+        cmd.Parameters.AddWithValue("@id", id);
+        if (cmd.ExecuteNonQuery() == 0)
+        {
+            throw new InvalidOperationException("HSD entry nahi mili ya pehle se delete ho chuki hai.");
+        }
+        _errorLog.Info("HSD manual delete", $"HSD row soft-deleted: id {id}");
     }
 
     public void AddFreightRate(DateOnly effectiveDate, double market, double retail, string remarks)

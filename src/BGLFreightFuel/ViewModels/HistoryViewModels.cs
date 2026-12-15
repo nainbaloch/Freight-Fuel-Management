@@ -250,6 +250,9 @@ public partial class FreightHistoryViewModel : ViewModelBase
 
 public class HsdHistoryRowVm
 {
+    public long Id { get; init; }
+    public DateOnly StartDate { get; init; }
+    public DateOnly EndDate { get; init; }
     public string Start { get; init; } = "";
     public string End { get; init; } = "";
     public string OldHsd { get; init; } = "";
@@ -259,6 +262,10 @@ public class HsdHistoryRowVm
     public string ChangePct { get; init; } = "";
     public bool PctNegative { get; init; }
     public string DataFlag { get; init; } = "OK";
+
+    // Edit form ke liye raw values
+    public double RawOldHsd { get; init; }
+    public double RawNewHsd { get; init; }
 }
 
 public partial class HsdHistoryViewModel : ViewModelBase
@@ -279,10 +286,20 @@ public partial class HsdHistoryViewModel : ViewModelBase
     [ObservableProperty] private string _statusMessage = "Ready";
     [ObservableProperty] private string _saveStatus = "";
 
+    // ----- Add form -----
     [ObservableProperty] private DateTime? _newStartDate;
     [ObservableProperty] private DateTime? _newEndDate;
     [ObservableProperty] private string _newOldHsd = "";
     [ObservableProperty] private string _newCurrentHsd = "";
+
+    // ----- Edit form -----
+    [ObservableProperty] private bool _isEditMode;
+    [ObservableProperty] private long? _editingId;
+    [ObservableProperty] private DateTime? _editStartDate;
+    [ObservableProperty] private DateTime? _editEndDate;
+    [ObservableProperty] private string _editOldHsd = "";
+    [ObservableProperty] private string _editNewHsd = "";
+    [ObservableProperty] private string _editError = "";
 
     public ObservableCollection<HsdHistoryRowVm> Rows { get; } = new();
 
@@ -300,6 +317,9 @@ public partial class HsdHistoryViewModel : ViewModelBase
             {
                 Rows.Add(new HsdHistoryRowVm
                 {
+                    Id = x.Id,
+                    StartDate = x.Start,
+                    EndDate = x.End,
                     Start = WtFmt.Iso(x.Start),
                     End = WtFmt.Iso(x.End),
                     OldHsd = WtFmt.Num(x.OldHsd),
@@ -309,6 +329,8 @@ public partial class HsdHistoryViewModel : ViewModelBase
                     ChangePct = WtFmt.Pc(x.Pct),
                     PctNegative = x.Pct < 0,
                     DataFlag = string.IsNullOrWhiteSpace(x.Flag) ? "OK" : x.Flag,
+                    RawOldHsd = x.OldHsd,
+                    RawNewHsd = x.NewHsd,
                 });
             }
 
@@ -327,7 +349,7 @@ public partial class HsdHistoryViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Web addDailyHsd — validate → append → fields clear → status.</summary>
+    /// <summary>Add new HSD rate — validate → append → fields clear → status.</summary>
     [RelayCommand]
     private async Task AddDailyHsdAsync()
     {
@@ -355,6 +377,86 @@ public partial class HsdHistoryViewModel : ViewModelBase
         {
             _errorLog.Error("HSD manual add", ex);
             ShowSaveStatus("Add failed — details error_log.txt me");
+        }
+    }
+
+    [RelayCommand]
+    private void OpenEditForm(HsdHistoryRowVm row)
+    {
+        IsEditMode = true;
+        _editingId = row.Id;
+        EditStartDate = row.StartDate.ToDateTime(TimeOnly.MinValue);
+        EditEndDate = row.EndDate.ToDateTime(TimeOnly.MinValue);
+        EditOldHsd = row.RawOldHsd.ToString("0.##", CultureInfo.InvariantCulture);
+        EditNewHsd = row.RawNewHsd.ToString("0.##", CultureInfo.InvariantCulture);
+        EditError = "";
+    }
+
+    [RelayCommand]
+    private void CancelEditForm()
+    {
+        IsEditMode = false;
+        _editingId = null;
+        EditStartDate = null;
+        EditEndDate = null;
+        EditOldHsd = "";
+        EditNewHsd = "";
+        EditError = "";
+    }
+
+    [RelayCommand]
+    private async Task SaveEditFormAsync()
+    {
+        EditError = "";
+        if (EditStartDate is null || EditEndDate is null
+            || !TryParse(EditOldHsd, out var oldHsd) || !TryParse(EditNewHsd, out var newHsd))
+        {
+            EditError = "Please fill all fields correctly.";
+            return;
+        }
+
+        if (_editingId is null) return;
+
+        try
+        {
+            var start = DateOnly.FromDateTime(EditStartDate.Value);
+            var end = DateOnly.FromDateTime(EditEndDate.Value);
+            await Task.Run(() => _writer.UpdateManualHsd(_editingId.Value, start, end, oldHsd, newHsd));
+            IsEditMode = false;
+            _editingId = null;
+            ShowSaveStatus("HSD rate updated ✓");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorLog.Error("HSD manual edit", ex);
+            EditError = "Update failed — details error_log.txt me";
+        }
+    }
+
+    [RelayCommand]
+    private async Task DeleteRowAsync(HsdHistoryRowVm row)
+    {
+        var confirm = System.Windows.MessageBox.Show(
+            "Do you really want to DELETE this HSD rate?\n\n" +
+            "Start: " + row.Start + " | End: " + row.End + "\n" +
+            "Old HSD: " + row.OldHsd + " | Current HSD: " + row.CurrentHsd + "\n\n" +
+            "Yes = Delete it  |  No = Do nothing",
+            "Delete Confirm - Cross Check",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Warning);
+        if (confirm != System.Windows.MessageBoxResult.Yes) return;
+
+        try
+        {
+            await Task.Run(() => _writer.DeleteManualHsd(row.Id));
+            ShowSaveStatus("HSD rate deleted ✓");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorLog.Error("HSD manual delete", ex);
+            ShowSaveStatus("Delete failed — details error_log.txt me");
         }
     }
 

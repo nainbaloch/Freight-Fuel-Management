@@ -41,6 +41,31 @@ public interface IDailyImpactReader
 {
     /// <param name="windowDays">Approved report window (default 21 — Automation Settings B19).</param>
     DailyImpactReport Read(int windowDays = 21);
+
+    /// <summary>
+    /// Daily Impact UI ke liye: last HSD rate ko aaj tak carry-forward karta hai
+    /// (PSO ne nayi rate publish nahi ki to pichhla rate chalta rehta hai).
+    /// </summary>
+    DailyImpactReport ReadWithCarryForwardToToday(int windowDays = 21, DateOnly? today = null);
+
+    /// <summary>DB me persist hui latest daily_impact row (PSO sync / import dwara likhi hui).
+    /// Freight Recommendation panel workbook ke "Daily Impact" sheet ke latest row ko mirror
+    /// karta hai, is liye wahan persisted values chahiye. Daily Impact PAGE apni fresh engine
+    /// calculation rakhti hai (F-3: stored computed values par trust nahi).</summary>
+    DailyImpactPersistedRow? ReadLatestPersisted();
+}
+
+/// <summary>daily_impact table ki ek persisted row — sirf wahi columns jo Freight Recommendation
+/// panel ko chahiye (workbook Daily Impact sheet ke I/J/K columns).</summary>
+public class DailyImpactPersistedRow
+{
+    public DateOnly Date { get; init; }
+    public double DieselRate { get; init; }
+    public double CalculatedRetail { get; init; }
+    public double Recommended { get; init; }
+
+    /// <summary>Impact = Current implemented freight − Recommended (Business Rules Step 6 ke mutabiq).</summary>
+    public double Impact { get; init; }
 }
 
 /// <summary>
@@ -122,6 +147,110 @@ public class DailyImpactReader : IDailyImpactReader
             Rows = window,
         };
     }
+
+    /// <summary>
+    /// Daily Impact UI ke liye: last HSD rate ko aaj tak carry-forward karta hai
+    /// (PSO ne nayi rate publish nahi ki to pichhla rate chalta rehta hai).
+    /// </summary>
+    public virtual DailyImpactReport ReadWithCarryForwardToToday(int windowDays = 21, DateOnly? today = null)
+    {
+        var periods = LoadPeriods();
+        if (periods.Count == 0)
+        {
+            return new DailyImpactReport { WindowDays = windowDays };
+        }
+
+        var first = periods.Min(p => p.Start);
+        var latest = periods.Max(p => p.End);
+        var todayDate = today ?? DateOnly.FromDateTime(DateTime.Today);
+        var endDate = todayDate > latest ? todayDate : latest; // carry-forward last rate to today
+
+        var rows = new List<DailyImpactRow>();
+        double? lastRate = null;
+        for (var day = first; day <= endDate; day = day.AddDays(1))
+        {
+            var rate = (double?)null;
+            var official = false;
+            foreach (var p in periods)
+            {
+                if (p.Start <= day && day <= p.End)
+                {
+                    rate = p.NewRate;
+                    official = true;
+                    break;
+                }
+            }
+
+            if (!official)
+            {
+                rate = lastRate; // carry-forward — workbook Daily Impact column M ka hi rule
+            }
+
+            if (rate is null)
+            {
+                continue; // pehle HSD period se pehle ka din — koi rate nahi, row nahi
+            }
+
+            lastRate = rate;
+            rows.Add(new DailyImpactRow
+            {
+                Date = day,
+                DieselRate = rate.Value,
+                IsCarryForward = !official,
+                Calc = _calculator.CalculateRecommendation(rate.Value),
+            });
+        }
+
+        var window = rows.Count > windowDays
+            ? rows.GetRange(rows.Count - windowDays, windowDays)
+            : rows;
+
+        var last = window[^1];
+        return new DailyImpactReport
+        {
+            ReportDate = last.Date,
+            LatestDiesel = last.DieselRate,
+            WindowDays = windowDays,
+            Rows = window,
+        };
+    }
+
+    public DailyImpactPersistedRow? ReadLatestPersisted()
+    {
+        using var conn = _database.CreateConnection();
+        conn.Open();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT impact_date, diesel_rate, calculated_retail, recommended, impact " +
+                          "FROM daily_impact WHERE deleted_at IS NULL ORDER BY impact_date DESC, id DESC LIMIT 1";
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+        {
+            return null;
+        }
+
+        if (!TryDate(reader.GetValue(0), out var date))
+        {
+            return null;
+        }
+
+        return new DailyImpactPersistedRow
+        {
+            Date = date,
+            DieselRate = ToDouble(reader.GetValue(1)),
+            CalculatedRetail = ToDouble(reader.GetValue(2)),
+            Recommended = ToDouble(reader.GetValue(3)),
+            Impact = ToDouble(reader.GetValue(4)),
+        };
+    }
+
+    private static double ToDouble(object? value) => value switch
+    {
+        double d => d,
+        long l => Convert.ToDouble(l),
+        int i => Convert.ToDouble(i),
+        decimal m => Convert.ToDouble(m),
+        _ => 0d,
+    };
 
     private List<(DateOnly Start, DateOnly End, double NewRate)> LoadPeriods()
     {

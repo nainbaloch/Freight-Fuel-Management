@@ -19,6 +19,11 @@ public class RevisionRowVm
     public string RecommendedFreight { get; init; } = "";
     public string Gap { get; init; } = "";
     public string Recommendation { get; init; } = "";
+
+    /// <summary>True = recommended actual se upar hai (freight shortfall → RED).
+    /// Workbook G column ka sign "recommended − actual" hai; color shortfall/excess
+    /// semantics par basis karta hai (Business Rules Step 6).</summary>
+    public bool GapIsShortfall { get; init; }
 }
 
 /// <summary>
@@ -33,15 +38,18 @@ public partial class RevisionReviewViewModel : ViewModelBase
 {
     private readonly IFreightAuditReader _auditReader;
     private readonly IFreightCalculator _calculator;
+    private readonly IDailyImpactReader _daily;
     private readonly IErrorLogService _errorLog;
 
     public RevisionReviewViewModel(
         IFreightAuditReader auditReader,
         IFreightCalculator calculator,
+        IDailyImpactReader daily,
         IErrorLogService errorLog)
     {
         _auditReader = auditReader;
         _calculator = calculator;
+        _daily = daily;
         _errorLog = errorLog;
     }
 
@@ -68,6 +76,10 @@ public partial class RevisionReviewViewModel : ViewModelBase
     [ObservableProperty] private string _calcCurrentFormulaRetail = "—";
     [ObservableProperty] private string _calcRecommendedFreight = "—";
     [ObservableProperty] private string _calcGapVsRecommended = "—";
+
+    /// <summary>Gap negative hai (shortfall) → RED; positive (excess) → GREEN.
+    /// Sign rule: Difference = Actual − Expected (Business Rules Step 6).</summary>
+    [ObservableProperty] private bool _gapNegative;
 
     public ObservableCollection<RevisionRowVm> Rows { get; } = new();
 
@@ -145,6 +157,9 @@ public partial class RevisionReviewViewModel : ViewModelBase
                 RecommendedFreight = N2(recommended),
                 Gap = (gap >= 0 ? "" : "-") + N2(Math.Abs(gap)),
                 Recommendation = RecommendationText(gap),
+                // Workbook G column: gap = recommended − actual. Positive = recommended upar
+                // (shortfall → RED), negative = actual upar (excess → GREEN).
+                GapIsShortfall = gap > 0,
             });
         }
 
@@ -156,26 +171,63 @@ public partial class RevisionReviewViewModel : ViewModelBase
         // Top cards — current (latest HSD) par rounded engine values
         var latestHsd = snapshot.Hsd.Count > 0 ? snapshot.Hsd[^1] : null;
         var currentRate = latestHsd?.NewHsd ?? 0;
-        var rec = _calculator.CalculateRecommendation(currentRate > 0 ? currentRate : s.MarketDieselBase);
+
+        // LIVE baseline (Dashboard menu jaisa): latest approved revision ke actual market/retail/total
+        // + us din ka effective HSD. Frozen ApprovedDefaults sirf fallback hai.
+        var baseHsd = _auditReader.EffectiveRateOn(latestFreight.Date);
+        var liveMarket = lastMarket ?? s.MarketRate;
+        var liveRetail = lastRetail ?? s.RetailRate;
+        // Live baseline: latest approved revision ke actual market/retail/total + us din ka effective HSD.
+        // Market: HSD at revision (bh) se current HSD tak → MarketDieselBase = bh
+        // Retail: CUMULATIVE from ORIGINAL retail (500) @ ORIGINAL diesel basis (255.14) → current HSD
+        // Ye workbook Daily Impact sheet (I/J/K columns) ke mutabiq hai.
+        var liveSettings = baseHsd is double bh && bh > 0
+            ? new CalculationSettings
+            {
+                MarketDieselBase = bh,
+                MarketRate = liveMarket,
+                RetailRate = liveRetail,
+                RetailBase = 500,        // Original Retail Freight (approved constant)
+                RetailDieselBase = 255.14, // Original Diesel Basis (approved constant)
+                PassThrough = s.PassThrough,
+                CurrentTotal = latestFreight.NewFreight,
+            }
+            : s;
+
+        var rec = _calculator.CalculateRecommendation(currentRate > 0 ? currentRate : liveSettings.MarketDieselBase, liveSettings);
+
+        // Formula rows — workbook "Freight Recommendation" sheet Daily Impact sheet ke latest
+        // computed row (I/J/K columns) ko mirror karta hai → DB daily_impact ki persisted row.
+        // Fallback: persisted row na ho to engine recompute (koi value invent nahi hoti).
+        var persisted = _daily.ReadLatestPersisted();
+        // Panel values: live calculation preferred (workbook jaisa fresh compute on open).
+        // persisted sirf fallback — formula change ke baad stale ho jata hai.
+        var panelFormulaRetail = rec.CalculatedRetail;
+        var panelRecommended = rec.Recommended;
+        var gapVsRecommended = rec.Impact; // Actual - Expected (Business Rules Step 6)
 
         CardLatestFreight = Rs(latestFreight.NewFreight);
         CardLatestFreightDate = DdMmmYy(latestFreight.Date);
         CardCurrentHsd = "Rs " + (latestHsd is null ? "—" : currentRate.ToString("N2", CultureInfo.InvariantCulture)) + "/L";
         CardCurrentHsdDate = latestHsd is null ? "" : DdMmmYy(latestHsd.End);
-        CardFormulaRetail = Rs(rec.CalculatedRetail);
+        CardFormulaRetail = Rs(panelFormulaRetail);
         CardFormulaRetailDate = latestHsd is null ? "" : DdMmmYy(latestHsd.End);
-        CardRecommendedFreight = Rs(rec.Recommended);
+        CardRecommendedFreight = Rs(panelRecommended);
         CardRecommendedFreightDate = latestHsd is null ? "" : DdMmmYy(latestHsd.End);
 
-        // Calculation | Value panel (workbook jaisi 8 rows)
-        CalcLatestLocalFreight = Rs(s.MarketRate);
-        CalcActualRetailFreight = Rs(s.RetailRate);
-        CalcActualTotalFreight = Rs(s.CurrentTotal);
-        CalcHsdAtRevision = N2(s.MarketDieselBase);
+        // Calculation | Value panel (workbook jaisi 8 rows) — Actual rows LIVE, formula rows DB se
+        CalcLatestLocalFreight = Rs(liveSettings.MarketRate);
+        CalcActualRetailFreight = Rs(liveSettings.RetailRate);
+        CalcActualTotalFreight = Rs(liveSettings.CurrentTotal);
+        CalcHsdAtRevision = baseHsd is double bhShow && bhShow > 0
+            ? $"{DdMmmYy(latestFreight.Date)} - Rs {bhShow:N2}/L"
+            : N2(liveSettings.MarketDieselBase);
         CalcCurrentHsd = latestHsd is null ? "—" : N2(currentRate);
-        CalcCurrentFormulaRetail = Rs(rec.CalculatedRetail);
-        CalcRecommendedFreight = Rs(rec.Recommended);
-        CalcGapVsRecommended = (rec.Impact >= 0 ? "" : "-") + "Rs " + Math.Abs(rec.Impact).ToString("N2", CultureInfo.InvariantCulture);
+        CalcCurrentFormulaRetail = Rs(panelFormulaRetail);
+        CalcRecommendedFreight = Rs(panelRecommended);
+        CalcGapVsRecommended = (gapVsRecommended >= 0 ? "" : "-") + "Rs " + Math.Abs(gapVsRecommended).ToString("N2", CultureInfo.InvariantCulture);
+        // Sign rule: Difference = Actual − Expected. Negative = shortfall (RED), positive = excess (GREEN).
+        GapNegative = gapVsRecommended < 0;
 
         StatusMessage = $"Freight Revision Review Report — {Rows.Count} revisions, engine se live calculated";
     }

@@ -41,6 +41,7 @@ public class FreightAuditItem
 
 public class HsdHistoryItem
 {
+    public long Id { get; init; }
     public DateOnly Start { get; init; }
     public DateOnly End { get; init; }
     public double OldHsd { get; init; }
@@ -358,7 +359,7 @@ public class FreightAuditReader : IFreightAuditReader
         conn.Open();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = """
-            SELECT start_date, end_date, old_rate, new_rate, inc, pct, data_flag
+            SELECT start_date, end_date, old_rate, new_rate, inc, pct, data_flag, id
             FROM hsd_rates
             WHERE deleted_at IS NULL AND old_rate IS NOT NULL AND new_rate IS NOT NULL
             ORDER BY start_date, id
@@ -386,6 +387,7 @@ public class FreightAuditReader : IFreightAuditReader
             };
             items.Add(new HsdHistoryItem
             {
+                Id = r.GetInt64(7),  // id column
                 Start = start,
                 End = end,
                 OldHsd = oldH,

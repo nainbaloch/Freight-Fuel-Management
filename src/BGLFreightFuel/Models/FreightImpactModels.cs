@@ -102,12 +102,14 @@ public sealed class FreightImpactDay
 
     public double? ExpectedAmount => MarketExpected + RetailExpected;
 
-    /// <summary>Expected - Actual. Positive = freight shortfall (RED), negative = excess received (GREEN).</summary>
-    public double? Difference => ExpectedAmount - ActualAmount;
+    /// <summary>Actual - Expected. Negative = freight shortfall (RED), positive = excess received (GREEN).
+    /// Sign convention app-wide same hai — Daily Impact period summary aur Calculator panel bhi
+    /// Actual - Expected use karte hain (2026-12-02 user ruling).</summary>
+    public double? Difference => ActualAmount - ExpectedAmount;
 
-    public double? MarketDifference => MarketExpected - MarketActual;
+    public double? MarketDifference => MarketActual - MarketExpected;
 
-    public double? RetailDifference => RetailExpected - RetailActual;
+    public double? RetailDifference => RetailActual - RetailExpected;
 }
 
 /// <summary>Ek mahine ki poori Freight Impact report — screen preview aur print dono isi se banti hain.</summary>

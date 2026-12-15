@@ -96,7 +96,7 @@ public partial class DailyImpactViewModel : ViewModelBase
         try
         {
             // DB read + engine calculations UI thread se door — freeze-protection pattern.
-            var report = await Task.Run(() => _reader.Read(21));
+            var report = await Task.Run(() => _reader.ReadWithCarryForwardToToday(21, null));
             Populate(report);
         }
         catch (Exception ex)

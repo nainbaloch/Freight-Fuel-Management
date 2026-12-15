@@ -120,6 +120,41 @@
         <Setter Property="BorderBrush" Value="{StaticResource WtRedSoft}" />
     </Style>
 
+    <!-- Secondary button (ghost style) -->
+    <Style x:Key="WtBtnSecondary" TargetType="Button" BasedOn="{StaticResource WtBtn}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource WtLineStrong}" />
+        <Setter Property="Foreground" Value="{StaticResource WtNavy}" />
+    </Style>
+
+    <!-- Small icon button for grid actions -->
+    <Style x:Key="WtBtnIconSmall" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource WtLine}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource WtMuted}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{StaticResource WtFaint}" />
+                            <Setter Property="BorderBrush" Value="{StaticResource WtNavy}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Form labels/inputs (web label/input) -->
     <Style x:Key="WtFormLabel" TargetType="TextBlock">
         <Setter Property="FontSize" Value="11" />

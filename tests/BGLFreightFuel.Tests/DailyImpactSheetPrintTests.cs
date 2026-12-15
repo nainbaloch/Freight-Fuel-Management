@@ -77,6 +77,7 @@ public class DailyImpactSheetPrintTests : IDisposable
         var vm = new RevisionReviewViewModel(
             new FreightAuditReader(_db),
             new FreightCalculator(),
+            new DailyImpactReader(_db, new FreightCalculator()),
             new FakeErrorLogSheet());
 
         await vm.LoadCommand.ExecuteAsync(null);
@@ -105,6 +106,7 @@ public class DailyImpactSheetPrintTests : IDisposable
         var vm = new RevisionReviewViewModel(
             new FreightAuditReader(_db),
             new FreightCalculator(),
+            new DailyImpactReader(_db, new FreightCalculator()),
             new FakeErrorLogSheet());
 
         await vm.LoadCommand.ExecuteAsync(null);

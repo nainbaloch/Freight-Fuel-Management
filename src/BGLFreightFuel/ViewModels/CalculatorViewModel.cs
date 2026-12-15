@@ -271,7 +271,9 @@ public partial class CalculatorViewModel : ViewModelBase
         DetailRows.Add(new DetailRowVm { Kind = DetailKind.Separator });
         DetailRows.Add(new DetailRowVm
         {
-            Kind = DetailKind.Red,
+            // Sign rule (BUSINESS_RULES Step 6 + Daily Impact / Freight Impact jaisa):
+            // Actual - Expected. Negative = shortfall (RED), positive = excess received (GREEN).
+            Kind = !hasActual || diff == 0 ? DetailKind.Normal : diff < 0 ? DetailKind.Red : DetailKind.Green,
             Label = "Actual vs Expected Difference:",
             Value = hasActual ? WtFmt.Money(diff) : "—",
         });

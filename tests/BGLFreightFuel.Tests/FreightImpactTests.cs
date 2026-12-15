@@ -245,16 +245,16 @@ public class FreightImpactTests : IDisposable
         d1.MarketExpected.Should().Be(296_066);
         d1.RetailExpected.Should().Be(61_017);
         d1.ExpectedAmount.Should().Be(357_083);
-        d1.Difference.Should().Be(5_298, "Expected - Actual: positive = shortfall");
+        d1.Difference.Should().Be(-5_298, "Actual - Expected: negative = shortfall");
 
         var d2 = report.Days[1];
         d2.Trips.Should().Be(2, "zero-qty trip bhi trip count me aati hai");
         d2.Tons.Should().Be(60);
         d2.ActualAmount.Should().Be(222_180);
         d2.ExpectedAmount.Should().Be(225_232);
-        d2.Difference.Should().Be(3_052);
-        d2.MarketDifference.Should().Be(-926, "Market me excess (hara)");
-        d2.RetailDifference.Should().Be(3_978, "Retail me shortfall (laal)");
+        d2.Difference.Should().Be(-3_052);
+        d2.MarketDifference.Should().Be(926, "Market me excess (hara)");
+        d2.RetailDifference.Should().Be(-3_978, "Retail me shortfall (laal)");
     }
 
     [Fact]
@@ -279,11 +279,11 @@ public class FreightImpactTests : IDisposable
         report.Tons.Should().Be(190);
         report.ActualAmount.Should().Be(703_570);
         report.ExpectedAmount.Should().Be(582_315, "357,083 + 225,232 — 5-Oct (HSD missing) shamil nahi");
-        report.Difference.Should().Be(8_350, "5,298 + 3,052");
+        report.Difference.Should().Be(-8_350, "-(5,298 + 3,052)");
         report.SplitAvailable.Should().BeTrue();
         (report.MarketExpected + report.RetailExpected).Should().Be(report.ExpectedAmount, "Market + Retail = Combined, rupee tak exact");
-        report.MarketDifference.Should().Be(-2_020, "-1,094 + -926");
-        report.RetailDifference.Should().Be(10_370, "6,392 + 3,978");
+        report.MarketDifference.Should().Be(2_020, "-(-1,094 + -926)");
+        report.RetailDifference.Should().Be(-10_370, "-(6,392 + 3,978)");
         (report.MarketDifference + report.RetailDifference).Should().Be(report.Difference);
     }
 
@@ -326,7 +326,7 @@ public class FreightImpactTests : IDisposable
         // Sirf data wale din: sample me 3 din hain, isliye heading DAYS 1–3 — khali 16–31 nahi
         text.Should().Contain("DAYS 1–5");
         text.Should().NotContain("DAYS 16");
-        text.Should().Contain("MONTHLY TOTAL:  5 Trips | 190 MT | Actual Rs 703,570 | Expected Rs 582,315 | Difference Rs 8,350");
+        text.Should().Contain("MONTHLY TOTAL:  5 Trips | 190 MT | Actual Rs 703,570 | Expected Rs 582,315 | Difference Rs -8,350");
         text.Should().Contain("3,758.77", "1-Oct ka Expected / T");
         text.Should().Contain("HSD rate database me nahi", "5-Oct ka rate missing — note dikhna chahiye");
     }

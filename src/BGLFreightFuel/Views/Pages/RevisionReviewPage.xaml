@@ -124,7 +124,18 @@
                                 <TextBlock Text="{Binding CalcCurrentFormulaRetail}" FontSize="11.5" Foreground="{StaticResource WtInk}" Margin="0,1" />
                                 <TextBlock Text="{Binding CalcRecommendedFreight}" FontSize="11.5" Foreground="{StaticResource WtInk}" Margin="0,1" />
                                 <TextBlock Text="{Binding CalcGapVsRecommended}" FontSize="11.5" FontWeight="SemiBold"
-                                           Foreground="{StaticResource WtRed}" Margin="0,1" />
+                                           Margin="0,1">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{StaticResource WtGreen}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding GapNegative}" Value="True">
+                                                    <Setter Property="Foreground" Value="{StaticResource WtRed}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </StackPanel>
                         </Grid>
                     </Grid>
@@ -181,8 +192,18 @@
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Gap}" TextAlignment="Right" Width="70"
-                                                       FontFamily="{StaticResource WtMono}" FontSize="11.5" FontWeight="SemiBold"
-                                                       Foreground="{StaticResource WtRed}" />
+                                                       FontFamily="{StaticResource WtMono}" FontSize="11.5" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource WtGreen}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding GapIsShortfall}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource WtRed}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>

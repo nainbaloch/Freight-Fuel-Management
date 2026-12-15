@@ -58,6 +58,7 @@ public class TrailRowVm
 public partial class DateWiseImpactViewModel : ViewModelBase
 {
     private readonly IFreightAuditReader _reader;
+    private readonly IDailyImpactReader _dailyReader;
     private readonly ICalculatorEntryWriter _writer;
     private readonly IErrorLogService _errorLog;
     private readonly ICalculatorDraftHolder _draftHolder;
@@ -67,12 +68,14 @@ public partial class DateWiseImpactViewModel : ViewModelBase
 
     public DateWiseImpactViewModel(
         IFreightAuditReader reader,
+        IDailyImpactReader dailyReader,
         ICalculatorEntryWriter writer,
         IErrorLogService errorLog,
         ICalculatorDraftHolder draftHolder,
         INavigationService navigation)
     {
         _reader = reader;
+        _dailyReader = dailyReader;
         _writer = writer;
         _errorLog = errorLog;
         _draftHolder = draftHolder;
@@ -136,6 +139,10 @@ public partial class DateWiseImpactViewModel : ViewModelBase
                 ToDate = _snapshot.Freight[^1].Date.ToDateTime(TimeOnly.MinValue);
             }
 
+            // Get latest HSD rate with carry-forward (for KPI strip)
+            var dailyReport = await Task.Run(() => _dailyReader.ReadWithCarryForwardToToday(1));
+            _latestHsdFromDaily = dailyReport.LatestDiesel;
+
             PopulateKpisAndTrail();
             RebuildAuditRows();
             StatusMessage = _snapshot.Freight.Count > 0
@@ -152,6 +159,8 @@ public partial class DateWiseImpactViewModel : ViewModelBase
             IsBusy = false;
         }
     }
+
+    private double? _latestHsdFromDaily;
 
     [RelayCommand]
     private async Task ReloadAsync()
@@ -198,7 +207,8 @@ public partial class DateWiseImpactViewModel : ViewModelBase
     private void PopulateKpisAndTrail()
     {
         KpiLatestFreight = _snapshot.LatestFreight is double lf ? WtFmt.Money(lf) : "—";
-        KpiLatestHsd = _snapshot.LatestHsd is double lh ? WtFmt.Money(lh) : "—";
+        // Use latest HSD with carry-forward (from DailyImpactReader)
+        KpiLatestHsd = _latestHsdFromDaily is double lh ? WtFmt.Money(lh) : (_snapshot.LatestHsd is double lh2 ? WtFmt.Money(lh2) : "—");
         KpiRecommended = _snapshot.RecommendedFreight is double rf ? WtFmt.Money(rf) : "—";
         KpiAdjustment = _snapshot.AdjustmentVsCurrent is double ad
             ? (ad >= 0 ? "+Rs " : "-Rs ") + Math.Abs(ad).ToString("N2", CultureInfo.InvariantCulture)

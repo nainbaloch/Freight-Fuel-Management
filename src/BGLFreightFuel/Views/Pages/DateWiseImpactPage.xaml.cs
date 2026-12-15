@@ -8,13 +8,24 @@ namespace BGLFreightFuel.Views.Pages;
 public partial class DateWiseImpactPage : UserControl
 {
     private readonly DateWiseImpactViewModel _viewModel;
+    private bool _hasLoaded = false;
 
     public DateWiseImpactPage(DateWiseImpactViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
-        Loaded += (_, _) => viewModel.LoadCommand.Execute(null);
+        
+        Loaded += OnLoaded;
+    }
+
+    private void OnLoaded(object sender, System.Windows.RoutedEventArgs e)
+    {
+        if (!_hasLoaded)
+        {
+            _hasLoaded = true;
+            _viewModel.LoadCommand.Execute(null);
+        }
     }
 
     // Web: filters sirf display badalte hain — input par turant re-render.

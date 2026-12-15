@@ -165,7 +165,12 @@ public class DailyImpactTests : IDisposable
         SeedPeriod("2026-10-21", "2026-10-21", 389.27, 389.80);
         SeedPeriod("2026-10-22", "2026-10-22", 389.80, 390.11);
         SeedPeriod("2026-10-24", "2026-10-26", 390.11, 393.66);
-        var vm = new DailyImpactViewModel(CreateReader(), new FakeErrorLog());
+        
+        // Test-specific reader that fixes "today" to 26-Oct-2026
+        var fixedToday = new DateOnly(2026, 10, 26);
+        var testReader = new TestableReader(_db, new FreightCalculator(), fixedToday);
+        
+        var vm = new DailyImpactViewModel(testReader, new FakeErrorLog());
 
         await vm.LoadCommand.ExecuteAsync(null);
 
@@ -184,6 +189,19 @@ public class DailyImpactTests : IDisposable
         vm.Rows.Should().HaveCount(7);
         vm.Rows.First(r => r.Date == "23-Oct-2026").RateStatus.Should().Be("Carry-forward");
         vm.Rows.Single(r => r.Date == "26-Oct-2026").NetImpact.Should().Be("+23.27");
+    }
+
+    private class TestableReader : DailyImpactReader
+    {
+        private readonly DateOnly _fixedToday;
+        public TestableReader(IDatabaseService db, IFreightCalculator calc, DateOnly fixedToday) : base(db, calc)
+        {
+            _fixedToday = fixedToday;
+        }
+        public override DailyImpactReport ReadWithCarryForwardToToday(int windowDays = 21, DateOnly? today = null)
+        {
+            return base.ReadWithCarryForwardToToday(windowDays, _fixedToday);
+        }
     }
 
     [Fact]
@@ -217,6 +235,11 @@ public class DailyImpactTests : IDisposable
     {
         public DailyImpactReport Read(int windowDays = 21) =>
             throw new InvalidOperationException("boom — simulated reader failure");
+
+        public DailyImpactReport ReadWithCarryForwardToToday(int windowDays = 21, DateOnly? today = null) =>
+            throw new InvalidOperationException("boom — simulated reader failure");
+
+        public DailyImpactPersistedRow? ReadLatestPersisted() => null;
     }
 
     private class FakeErrorLog : IErrorLogService
